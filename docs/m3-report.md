@@ -121,7 +121,7 @@ Read with `docs/m3-plan.md` (decisions 1–29) and `packages/engine/README.md` (
 ## Open decisions
 
 - **Free tier and billing:** the cap per learner and the billing model (still unresolved).
-- **Data region and consent** for learner text sent to the provider (Kenya), before any beta.
+- **Data region and consent** for learner text sent to the provider (Kenya, the US and Canada), before any beta: `docs/data-protection-questions.md`.
 - **Prompt caching:** each turn sends about 6–7k input tokens, mostly the same system prompt and schema;
   caching could cut cost but has not been tried.
 - **Session posture switch** (Learning to Answer) when a learner keeps asking for direct answers:

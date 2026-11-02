@@ -6,6 +6,8 @@ Scope: a **fresh build** of the platform shell with **robotics as the only modul
 
 ## Milestones
 
+> **Superseded for order and timeline (Nov 2 2026):** after M4, the build follows the V1 stages in `docs/aili-v1-plan.md` (stage director core → voice → method selector → learner experiments → platform basics → Module 1 lessons). Accounts, the waitlist and the live AI key go online for the beta with a hard monthly cap on the provider key; the M1-deferred items below move into V1 platform basics. The checklists here are kept for their known limits and notes.
+
 **M0 — Foundations**
 - [ ] Claude Pro, Claude Code installed and signed in (done)
 - [ ] `git init`, private GitHub repo, `CLAUDE.md` and `docs/` in place
@@ -74,7 +76,7 @@ Scope: a **fresh build** of the platform shell with **robotics as the only modul
 - [ ] Registry database sync (JSON in git → Postgres)
 
 **M7 — Beta readiness**
-- [ ] Waitlist, invite codes, consent + data-deletion wording (check Kenya data-protection requirements)
+- [ ] Waitlist, invite codes, consent + data-deletion wording (check data-protection requirements for Kenya, the US and Canada, including a minimum age: `docs/data-protection-questions.md`)
 - [ ] Telemetry: predictions vs results, labs finished, out-of-coverage questions, ratings, cost per session
 - [ ] Spend cap per user, error monitoring, backups
 - [ ] Billing decision recorded (beta free with caps; no forced paywall)
@@ -89,7 +91,7 @@ Scope: a **fresh build** of the platform shell with **robotics as the only modul
 ## Accounts, apps and plugins
 **Needed now:** Claude Pro ($20/mo) · GitHub · VS Code · Node.js LTS (22+) · Git · Supabase · Vercel or similar · a domain · email service (Resend or similar) · Sentry (free tier). Python 3.11+ only if a Python service is added.
 **Needed by M3:** LLM provider API key (OpenAI and/or Anthropic API — separate from the Pro plan, billed per token; set a monthly spend limit first).
-**Needed by M7:** analytics (PostHog or similar), waitlist table/tool; Paystack (Kenya; cards + M-PESA) only if/when you decide to charge.
+**Needed by M7:** analytics (PostHog or similar), waitlist table/tool; payments only if/when you decide to charge (provider to choose for a global audience with a North America focus; Paystack covers Kenya).
 **Claude Code add-ons (when needed):** GitHub integration, Playwright (browser tests), a Supabase MCP server against a **dev** project only.
 **Not needed yet:** voice provider (browser speech first), 3D mesh generators, Stripe, vector DB, any XR tooling.
 

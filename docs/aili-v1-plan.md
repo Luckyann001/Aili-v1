@@ -2,7 +2,19 @@
 
 Nov 2, 2026 · @lucky
 
-V1 delivers three deep robotics modules in a voice-first environment, with the first 10 beta learners starting Module 1 around Dec 14, 2026.
+V1 delivers three deep robotics modules in a voice-first environment. On 15 December 2026 the first beta learners get whatever is finished.
+
+**Decisions (Lucky, Nov 2 2026)**
+
+- **Audience:** global, with a focus on North America. **English only.**
+- **Build order:** stage director core → voice → method selector (6 templates) → learner experiments → platform basics → Module 1 lessons in order (1, 2, 3 …). On 15 December the first beta learners get whatever is finished. **Only complete, deep lessons ship; never a half-built lesson.** Everything else (side by side, picture in picture, linked highlights, share link, more method templates, the lesson 8 code sandbox, later lessons) continues after that, in the same order.
+- **Online for the beta:** accounts, the waitlist and the live AI key, behind a hard monthly spending cap on Lucky's provider key (start at $50, in `config/ai.json`). Ask Lucky before creating any account or paid plan (Supabase, Vercel, speech providers) and before any migration.
+- **Learner settings:** the page sends the learner's own scene settings with each turn, bounded by the manifest and validated on the server.
+- **Mastery** = two correct transfer answers in separate sessions.
+- **Anatomy label:** an Anatomy SVG used directly is labelled "Illustrative · AI-generated · founder-reviewed" once Lucky has reviewed it.
+- **One-week transfer question:** asked in Aili on the learner's next visit; reminders through the beta group chat, or by email with consent.
+- **Recorded sessions:** text transcripts only, opt-in, kept 90 days, deleted on request.
+- **Data protection:** questions for Kenya (where Lucky operates), the US and Canada, including a minimum age, are in `docs/data-protection-questions.md`; answer them before the beta.
 
 ## Goal and the staged beta
 
@@ -10,8 +22,8 @@ V1 proves that Aili's way of teaching (adaptive methods, hands-on experiments an
 
 | Stage | When | Learners | What they get |
 | --- | --- | --- | --- |
-| 1a | Mid-December 2026 | First 10 | Landing page, accounts, voice-first environment, **Module 1 (PID) complete** |
-| 1b | By 31 December 2026 | 20–30 | Module 1, with fixes from the first 10 |
+| 1a | 15 December 2026 | First 10 | Landing page, accounts, voice-first environment, and the **Module 1 lessons that are finished** (complete and deep) |
+| 1b | By 31 December 2026 | 20–30 | More Module 1 lessons as they are finished, with fixes from the first 10 |
 | 2 | January 2027 | 20–30 | **Module 2** (torque and actuators), **Module 3** lessons 1–3 |
 | 3 | February–March 2027 | All beta | Rest of **Module 3**, the **workbench** |
 
@@ -56,7 +68,7 @@ Eight lessons that take the learner from "why reach makes holding harder" to cho
 
 ## Module 3: How robots learn
 
-Seven lessons on how robots learn skills instead of being hand-tuned, from trial and error in simulation to today's robot foundation models. Lessons 1–4 are hands-on with small simulations that train in the browser; lessons 5–6 are discussion and evidence, every claim sourced and labelled *frontier: changing fast*.
+Robot learning within robotics, not a general AI/ML course. **Prepared training runs by default; live training in the browser is optional.** Seven lessons on how robots learn skills instead of being hand-tuned, from trial and error in simulation to today's robot foundation models. Lessons 1–4 are hands-on with small simulations (prepared runs, optionally trained live in the browser); lessons 5–6 are discussion and evidence, every claim sourced and labelled *frontier: changing fast*.
 
 | # | Lesson | The learner experiments by… | Scenes, animations, analogies |
 | --- | --- | --- | --- |
@@ -68,7 +80,7 @@ Seven lessons on how robots learn skills instead of being hand-tuned, from trial
 | 6 | Robot foundation models | Exploring how models that see, read and act are trained, and what data they need (sourced) | Illustrative diagrams; library readings |
 | 7 | **Project** | Designing a reward that teaches the simulated robot a new skill | Challenge mode with learning-curve checks |
 
-**Learning simulations:** small, fast and seeded so results repeat; training runs in seconds to a couple of minutes on a mid-range phone, or results are precomputed and labelled "prepared run". Learning curves and success rates come from the simulation, never from the AI.
+**Learning simulations:** small, fast and seeded so results repeat; results are precomputed and labelled "prepared run" by default; live training, where offered, runs in seconds to a couple of minutes on a mid-range phone. Learning curves and success rates come from the simulation, never from the AI.
 
 **Sources:** lessons 5–6 need current, verified sources (research papers and company announcements), checked at the time of writing and dated.
 
@@ -81,14 +93,16 @@ The stage director and voice-first environment come first, because every lesson 
 - Cues attached to spoken sentences: play animation, camera shot, highlight part, run simulation, show overlay.
 - Named animations and camera shots in each scene's manifest; the validator rejects any name that doesn't exist.
 - Timing from the voice's word or sentence timestamps; the stage pauses when the learner interrupts.
-- Transitions: dissolve with mapping, side by side, picture in picture, return to the saved scene state.
-- Linked highlights through analogy mapping tables.
+- Transitions: dissolve with mapping and return to the saved scene state now; side by side and picture in picture after the first beta.
+- Linked highlights through analogy mapping tables (after the first beta).
 - Motion always labelled *simulated* or *illustrative*.
 
 **2. Voice-first environment**
 
-- Speech in and speech out from the start; captions always on; keyboard icon for typing.
-- Early test of speech recognition with Kenyan accents and technical terms.
+- Speech in and speech out from the start, with AI voices from paid providers behind config; captions always on; keyboard icon for typing; the browser's own speech as the fallback, then text.
+- **Text-to-speech:** the voice must sound natural, clear and accurate, with word timings for the cue scheduler. Shortlist ElevenLabs, Cartesia and OpenAI: generate the same 5 lesson passages (with numbers and terms such as "derivative", "Kp", "newton-metres") with 2–3 voices from each, labelled A, B, C … without names, on a page Lucky listens to and picks from blind (naturalness, clarity, correct pronunciation); then check cost and timing support.
+- **Speech-to-text:** an accurate English streaming service (consider Deepgram, OpenAI and AssemblyAI); a small check that it recognises our technical terms and commands ("turn off D", "make it heavier"), with key-term prompting where available.
+- **Caching:** every prepared line is synthesized once and cached; only live replies are synthesized per learner.
 - Spending limits per learner and per day; graceful fallback if voice fails.
 
 **3. Method selector**
@@ -110,8 +124,8 @@ The stage director and voice-first environment come first, because every lesson 
 - Saved workspace: experiments, runs, notes, share link.
 - Library with verified readings per lesson.
 - Feedback buttons and "report a problem".
-- Measurement: quiz before and after each lesson, transfer question a week later.
-- Password-protected hosting with cost limits.
+- Measurement: quiz before and after each lesson; the transfer question a week later, asked in Aili on the next visit (reminders through the group chat, or email with consent).
+- Hosting online for the beta (invite codes, waitlist), with the hard monthly cap on the provider key and per-learner daily limits.
 
 ## Content pipeline: from Anatomy draft to library
 
@@ -144,11 +158,11 @@ The Anatomy skill drafts each machine, the founder checks it against sources, Cl
 
 ## Timeline
 
-The engine comes first, then Module 1, so the first 10 learners can start in mid-December and the group grows to 20–30 by the end of the month.
+The engine comes first (stage director core, voice, method selector, learner experiments, platform basics), then the Module 1 lessons in order. On 15 December the first learners get the lessons that are finished, and the group grows to 20–30 by the end of the month.
 
 &#91;embedded content: Aili V1 timeline\]
 
-Module 1 in three weeks is tight. If it slips, the first learners start with lessons 1–6 and lessons 7–9 follow before the end of December, so nobody gets a shallow module. Anatomy drafts and reviews run alongside, two or three figures a week.
+Module 1 in three weeks is tight. Whatever is finished on 15 December ships, and the rest follows in order; a lesson ships only when it is complete and deep, so nobody gets a shallow lesson. Anatomy drafts and reviews run alongside, two or three figures a week.
 
 ## Beta: who to invite and what to measure
 
@@ -156,7 +170,7 @@ The beta answers one question: **which learners need Aili most urgently, and doe
 
 **Who to invite (20–30 in total)**
 
-- Robotics learners from the University of Nairobi (some of the 10 already interviewed).
+- Robotics learners already interviewed (some of the 30).
 - Engineering students currently taking control, dynamics or robotics courses.
 - Makers and hobbyists who build drones or robots.
 - A few self-learners.
@@ -166,11 +180,11 @@ The beta answers one question: **which learners need Aili most urgently, and doe
 
 | Question | How |
 | --- | --- |
-| Do they understand more? | Short quiz before and after each lesson |
+| Do they understand more? | Short quiz before and after each lesson; mastery = two correct transfer answers in separate sessions |
 | Does it last? | A transfer question on a new case, one week later |
 | Do they come back? | Returns without reminders, lessons finished |
 | Which methods help whom? | Method selector records, compared with quiz results |
-| What confuses them? | Feedback buttons, recorded sessions (with permission), group chat |
+| What confuses them? | Feedback buttons, recorded sessions (text transcripts only, opt-in, kept 90 days), group chat |
 | Would they pay? | Short survey and price test at the end of Module 1 |
 | Could a university use it? | Interview with the lecturer(s) |
 
@@ -185,7 +199,7 @@ We are starting Aili V1. Read CLAUDE.md, docs/aili-vision.md, docs/aili-v1-plan.
 
 Do not write code yet. Propose a plan for the engine work in the V1 plan, section "Engine and platform work", in this order:
 1. Stage director: cues attached to spoken sentences (animation, camera shot, highlight, run, overlay); named animations and camera shots in scene manifests, validated; timing from voice timestamps; pause on interruption; transitions (dissolve with mapping, side by side, picture in picture, return to saved scene state); linked highlights through analogy mapping tables; every motion labelled simulated or illustrative.
-2. Voice-first: speech in and out from the start, captions always on, a keyboard option, spending limits, fallback if voice fails. Propose speech-to-text and text-to-speech options with cost per minute, word-timestamp support and how we test Kenyan accents and technical terms.
+2. Voice-first: speech in and out from the start, captions always on, a keyboard option, spending limits, fallback if voice fails. Propose speech-to-text and text-to-speech options with cost per minute, word-timestamp support and how we test technical terms.
 3. Method selector: signals, first rules, one template per teaching method, and what we record.
 4. Learner experiments: manifest fields for learner-adjustable parameters, and how a learner changes the simulation by voice or touch at any time.
 5. Platform basics: landing page, accounts with invite codes, dashboard with spaced review, saved workspace, measurement quizzes, password-protected hosting with cost limits.
@@ -199,17 +213,19 @@ After the engine, each Module 1 lesson gets its own prompt, built on the engine:
 
 | Risk | What we do about it |
 | --- | --- |
-| Module 1 takes longer than three weeks | Start the first 10 learners on lessons 1–6; ship 7–9 before 31 December |
+| Module 1 takes longer than three weeks | On 15 December ship only the finished lessons; the rest follow in order |
 | Claude Code usage limits slow the build | One step per session; run Anatomy drafts overnight; consider a higher plan if funded |
 | Voice costs too much per learner | Daily limits per learner; measure cost per lesson in dry runs before inviting anyone |
-| Speech recognition mishears accents or terms | Test early with Kenyan speakers; keyboard option; the professor repeats what it heard before acting |
+| Speech recognition mishears terms or commands | Check technical terms and commands with key-term prompting; keyboard option; the professor repeats what it heard before acting |
+| Live AI key online costs too much | Hard monthly cap on the provider key ($50 to start, in config); per-learner daily limits; global kill switch |
 | No expert reviewer yet | Contact two or three robotics lecturers in November; until then, label lessons founder-reviewed only |
 | Module 3 sources go out of date | Date every source; recheck before each stage |
 | Anatomy drafts contain invented parts | Founder check against the brief; never copy its numbers |
 
 **Open questions for the founder**
 
-- [ ] Which speech services to use (Claude Code will propose options with costs)
+- [ ] Which voice to use (blind listening page) and which speech-to-text service (term check)
+- [ ] The data-protection questions in `docs/data-protection-questions.md`
 - [ ] Price to test at the end of Module 1
 - [ ] Who the first expert reviewer will be
 - [ ] Whether the beta uses WhatsApp or Discord for the group

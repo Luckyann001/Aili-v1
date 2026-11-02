@@ -80,7 +80,7 @@ The flow is **landing page → environment → workbench**, and the environment 
 
 - Conversation by voice from the start; the screen stays simple: the stage, one large microphone button, captions and a few controls.
 - Captions are always on, and a small keyboard icon allows typing, for deaf or hard-of-hearing learners, noisy rooms and misheard words.
-- Speech recognition must be tested early with Kenyan accents and technical terms.
+- Speech recognition must be checked early on technical terms and spoken commands ("turn off D"). English only; the audience is global, with a focus on North America.
 - Each learner has spending limits, because live voice costs more and mobile data isn't free.
 
 **The stage director: the stage as a film set**
@@ -90,7 +90,7 @@ The professor doesn't create motion. It calls for shots from a library of review
 - **Cues:** each spoken sentence can carry stage directions (play an animation, move the camera, highlight a part, run the simulation). Cues fire when the matching words are spoken; if the learner interrupts, the stage pauses with the voice.
 - **Named animations and camera shots** are listed in each scene's manifest; the professor can only call names that exist.
 - **Two kinds of motion, always labelled:** *simulated* (driven by the solver, real numbers) and *illustrative* (an explanatory animation).
-- **Transitions:** dissolve with mapping (analogy to real object), side by side, picture in picture, and return exactly where you were.
+- **Transitions:** dissolve with mapping (analogy to real object) and return exactly where you were; side by side and picture in picture come after the first beta.
 - **Linked highlights:** an analogy's mapping table links its parts to the real object's, so pointing at one lights up the other.
 - **Personal, but checked:** scenes, animations, solvers and facts are fixed and reviewed; the method, order, pace and wording are personal. The validator checks every cue.
 

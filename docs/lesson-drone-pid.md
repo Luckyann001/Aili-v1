@@ -4,6 +4,8 @@ Oct 21, 2026 · @lucky
 
 ## Overview
 
+> **V1 (Nov 2 2026): this lesson is split into Module 1 lessons** (`docs/aili-v1-plan.md`). Beat 1 (the feedback loop) seeds lesson 1, *Open loop versus closed loop*, which still needs its open-loop solver mode and the "driving with eyes closed" analogy. Beat 2 (P and the cruise-control analogy) becomes lesson 2, *P and steady-state error*. Beat 3 becomes lesson 3, *D and damping*. Beat 4 becomes lesson 4, *I and integral windup* (windup and anti-windup still to build). Beats 0, 5, 6 and 7 (hook, transfer, teach-back, limits) become the opening and closing parts each lesson repeats for its own idea. Until those lessons are built, this script keeps working as one lesson.
+
 The MVP is one lesson, about 12 to 15 minutes long: **a drone holding its altitude with a PID controller.** The learner tunes P, then D, then I, and sees what each one fixes. Every number on screen comes from Aili's solver, never from the AI.
 
 **Who it's for:** curious beginners and makers who know school maths (a graph, "faster" versus "further") but no control theory.

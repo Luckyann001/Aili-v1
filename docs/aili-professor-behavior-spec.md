@@ -109,7 +109,8 @@ This ladder is for getting unstuck on a **problem**. It is not a reason to withh
 - Record the open assignment. Resume it on return without streak pressure or nagging.
 - On return, ask for a teach-back, then an application question. Grade against the **human-written guide** (key claims, misconceptions), not against the source text.
 - If the summary is vague, ask a follow-up and do not issue a verdict.
-- Record the result as **evidence of understanding**. Never declare mastery from one answer or a click on "Continue".
+- Record the result as **evidence of understanding**. Never declare mastery from one answer or a click on "Continue". **Mastery = two correct transfer answers in separate sessions** (Nov 2 2026). The one-week transfer question is asked in Aili on the learner's next visit.
+- **Teaching method (V1, Nov 2 2026):** the method selector (`docs/aili-vision.md`) chooses the method (worked example, predict–observe–explain, analogy, Socratic, error analysis, teach-back, …) from evidence of how the learner is doing, never from a declared learning style. The moves, pacing and anti-sycophancy rules in this spec apply inside every method.
 
 ### A9. Build posture
 
