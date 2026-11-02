@@ -70,6 +70,28 @@ describe("lesson runner", () => {
     expect(run([ended(before)], s)).toBe(s); // still stale after resume
   });
 
+  it("a stop mid-sentence is a pause (V1 slice 3): same revision, and Continue carries on from that sentence", () => {
+    let s = run([{ type: "start" }]);
+    s = run([ended(s)], s);
+    const rev = s.rev;
+    s = run([{ type: "stop", line: 1 }], s);
+    expect(s).toMatchObject({ status: "stopped", rev, pause: { beatIndex: 1, line: 1 } });
+    s = run([{ type: "resume" }], s);
+    expect(s).toMatchObject({ status: "playing", rev, pause: { beatIndex: 1, line: 1 } }); // the player reads it, then:
+    s = run([{ type: "resumed" }], s);
+    expect(s.pause).toBeNull();
+    expect(run([ended(s)], s).beatIndex).toBe(2); // the same beat's end still counts
+  });
+
+  it("the stage changed while paused: the pause is dropped (a new revision) and Continue replays the beat", () => {
+    let s = run([{ type: "start" }, { type: "stop", line: 0 }]);
+    const rev = s.rev;
+    s = run([{ type: "dropPause" }], s);
+    expect(s).toMatchObject({ status: "stopped", pause: null, rev: rev + 1 });
+    s = run([{ type: "resume" }], s);
+    expect(s).toMatchObject({ status: "playing", pause: null, rev: rev + 2 });
+  });
+
   it("ignores choices that were not offered, or from an old question", () => {
     const asked: LessonState = { ...initialLesson, status: "awaiting", beatIndex: 1, rev: 3, choices: [{ id: "near", label: "Close" }] };
     expect(run([{ type: "choose", rev: 3, choice: "sideways" }], asked)).toBe(asked);

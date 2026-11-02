@@ -1373,6 +1373,11 @@ function StageProbe({ host }: { host: RefObject<HTMLDivElement | null> }) {
   // For tests: the part picked or highlighted ("" for none), so a cue's timing can be checked.
   const selected = useScene((s) => s.selectedId);
   useEffect(() => writeData(host, "selected", selected ?? ""), [host, selected]);
+  // For tests: how far through its run the drone is (seconds), and whether the stage is paused.
+  const droneT = useScene((s) => s.droneT_s.toFixed(2));
+  const paused = useScene((s) => s.stagePaused);
+  useEffect(() => writeData(host, "droneT", droneT), [host, droneT]);
+  useEffect(() => writeData(host, "paused", paused ? "yes" : "no"), [host, paused]);
   return null;
 }
 

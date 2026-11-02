@@ -4,10 +4,12 @@ import { BAG_REACH, LEVER_LENGTH_M } from "./layout";
 import type { AssetView } from "./assetPose";
 import { gearsInView, useScene, type Actor } from "./sceneStore";
 import { EQ_STEPS, type EqStep } from "./servoArm";
+import { REAL_CLOCK, type StageClock } from "./stageClock";
 
 // Scene animations shared by the prepared lesson and live turns (M4 slice 1: one implementation, so
 // an animation the professor names is never silently dropped). Each takes `isCurrent`: it stops at
-// the next frame once that returns false (an interrupt, or the lesson moved on).
+// the next frame once that returns false (an interrupt, or the lesson moved on), and an optional clock:
+// a paused clock (a stopped lesson) freezes it where it is until it resumes (stageClock.ts).
 
 const spatialMs = () => cssDurationMs(getComputedStyle(document.documentElement).getPropertyValue("--aili-duration-spatial"));
 
@@ -15,11 +17,11 @@ const spatialMs = () => cssDurationMs(getComputedStyle(document.documentElement)
  * Slide the lever's weight to the far end: a tween over two and a half times the spatial duration,
  * or, under reduced motion, a few still steps with no animation. Resolves when done or stopped.
  */
-export function slideWeightOut(isCurrent: () => boolean): Promise<void> {
+export function slideWeightOut(isCurrent: () => boolean, clock: StageClock = REAL_CLOCK): Promise<void> {
   const from = useScene.getState().leverDistance_m;
   const to = LEVER_LENGTH_M;
   const set = (d: number) => () => useScene.getState().setLeverDistance(d);
-  return tween(isCurrent, (k) => set(from + (to - from) * k)(), [set(0.12), set(0.2), set(to)]);
+  return tween(isCurrent, (k) => set(from + (to - from) * k)(), [set(0.12), set(0.2), set(to)], 2.5, clock);
 }
 
 /**
@@ -27,11 +29,11 @@ export function slideWeightOut(isCurrent: () => boolean): Promise<void> {
  * server's stage agrees and the reach that hands over to the servo is the long one). Same timing as
  * the weight slide; under reduced motion, three still steps.
  */
-export function bagReachOut(isCurrent: () => boolean): Promise<void> {
+export function bagReachOut(isCurrent: () => boolean, clock: StageClock = REAL_CLOCK): Promise<void> {
   const from = useScene.getState().bagReach_m;
   const to = BAG_REACH.max;
   const at = (k: number) => () => useScene.getState().setBagReach(from + (to - from) * k);
-  return tween(isCurrent, (k) => at(k)(), [at(0.4), at(0.7), at(1)]).then(() => {
+  return tween(isCurrent, (k) => at(k)(), [at(0.4), at(0.7), at(1)], 2.5, clock).then(() => {
     // An interrupt after the segment started still leaves the declared end state (as the server has it).
     useScene.getState().setBagReach(to);
   });
@@ -41,24 +43,24 @@ export function bagReachOut(isCurrent: () => boolean): Promise<void> {
  * Servo + arm: slide the load along the arm to its end. Same timing as the weight slide; under
  * reduced motion, three still steps.
  */
-export function slideLoadOut(isCurrent: () => boolean): Promise<void> {
+export function slideLoadOut(isCurrent: () => boolean, clock: StageClock = REAL_CLOCK): Promise<void> {
   wholeSceneForTorque();
   const from = useScene.getState().servo.load_distance_m;
   const to = useScene.getState().servo.arm_length_m;
   const at = (k: number) => () => useScene.getState().setServoParam("load_distance_m", from + (to - from) * k);
-  return tween(isCurrent, (k) => at(k)(), [at(0.4), at(0.7), at(1)]);
+  return tween(isCurrent, (k) => at(k)(), [at(0.4), at(0.7), at(1)], 2.5, clock);
 }
 
 /**
  * One step of the equation on the servo + arm (M4 slice B): its marks and label appear and grow over
  * one spatial duration; under reduced motion they appear at once, with no motion.
  */
-export const showEqStep = (step: EqStep) => (isCurrent: () => boolean) => {
+export const showEqStep = (step: EqStep) => (isCurrent: () => boolean, clock: StageClock = REAL_CLOCK) => {
   if (useScene.getState().activeScene !== "servo-arm") return Promise.resolve();
   wholeSceneForTorque();
   useScene.getState().showEqStep(step);
   // Its segment has started, so an interrupt leaves the step fully drawn rather than half grown.
-  return tween(isCurrent, (k) => useScene.getState().setEqGrow(k), [() => useScene.getState().setEqGrow(1)], 1).then(() => useScene.getState().setEqGrow(1));
+  return tween(isCurrent, (k) => useScene.getState().setEqGrow(k), [() => useScene.getState().setEqGrow(1)], 1, clock).then(() => useScene.getState().setEqGrow(1));
 };
 
 /**
@@ -71,14 +73,14 @@ export const showEqStep = (step: EqStep) => (isCurrent: () => boolean) => {
  * started, the same rule as the equation steps; actions queued for later segments never run. A newer
  * change (a learner's button, the next action) replaces this one: this tween then stops writing.
  */
-export const servoTo = (view: AssetView, by: Actor = "professor") => (isCurrent: () => boolean) => {
+export const servoTo = (view: AssetView, by: Actor = "professor") => (isCurrent: () => boolean, clock: StageClock = REAL_CLOCK) => {
   if (useScene.getState().activeScene !== "servo-arm") return Promise.resolve();
   const snap = spatialMs() <= 0;
   useScene.getState().setServoView(view, by, { snap });
   const seq = useScene.getState().servoSeq;
   if (snap) return Promise.resolve();
   const mine = () => isCurrent() && useScene.getState().servoSeq === seq;
-  return tween(mine, (k) => useScene.getState().setServoMotion(seq, k), [() => useScene.getState().setServoMotion(seq, 1)], 1).then(() =>
+  return tween(mine, (k) => useScene.getState().setServoMotion(seq, k), [() => useScene.getState().setServoMotion(seq, 1)], 1, clock).then(() =>
     useScene.getState().setServoMotion(seq, 1),
   );
 };
@@ -120,7 +122,7 @@ function wholeSceneForTorque() {
 }
 
 /** Eases `apply` from 0 to 1 over `spans` spatial durations, or, under reduced motion, runs the `still` steps 450 ms apart. */
-function tween(isCurrent: () => boolean, apply: (k: number) => void, still: Array<() => void>, spans = 2.5): Promise<void> {
+function tween(isCurrent: () => boolean, apply: (k: number) => void, still: Array<() => void>, spans = 2.5, clock: StageClock = REAL_CLOCK): Promise<void> {
   return new Promise<void>((resolve) => {
     const ms = spatialMs();
     if (ms <= 0) {
@@ -129,17 +131,17 @@ function tween(isCurrent: () => boolean, apply: (k: number) => void, still: Arra
         if (!isCurrent()) return resolve();
         still[i]!();
         i += 1;
-        if (i < still.length) setTimeout(next, 450);
+        if (i < still.length) void clock.wait(450).then(next);
         else resolve();
       };
       next();
       return;
     }
     const total = ms * spans;
-    const t0 = performance.now();
+    const t0 = clock.now();
     const frame = () => {
       if (!isCurrent()) return resolve();
-      const k = Math.min(1, (performance.now() - t0) / total);
+      const k = Math.min(1, (clock.now() - t0) / total);
       apply(k < 0.5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2); // ease in-out
       if (k < 1) requestAnimationFrame(frame);
       else resolve();
@@ -155,9 +157,9 @@ export const LOOP_STEP_MS = 1600;
  * Beat 1 on the drone: the Measure → Compare → Correct ring, one step at a time; under reduced motion all
  * three at once. Holds the last step briefly, then clears (unless the lesson or turn moved on first).
  */
-export function feedbackLoop(isCurrent: () => boolean): Promise<void> {
+export function feedbackLoop(isCurrent: () => boolean, clock: StageClock = REAL_CLOCK): Promise<void> {
   const s = useScene.getState();
-  const wait = (ms: number) => new Promise<void>((done) => setTimeout(done, ms));
+  const wait = (ms: number) => clock.wait(ms);
   if (spatialMs() <= 0) {
     s.setDroneLoop(4);
     return wait(LOOP_STEP_MS * 2).then(() => {
@@ -189,16 +191,16 @@ export const CRUISE_MS = 12000;
  * and settles a little below its set speed, then closes the gap with I. Under reduced motion: the still
  * frames (both phases shown at once), and the car where the drive ends.
  */
-export function carPThenI(isCurrent: () => boolean): Promise<void> {
+export function carPThenI(isCurrent: () => boolean, clock: StageClock = REAL_CLOCK): Promise<void> {
   if (spatialMs() <= 0) {
     useScene.getState().setCruise({ ...cruiseAt(1), phase: "still" });
-    return new Promise<void>((done) => setTimeout(done, LOOP_STEP_MS * 2));
+    return clock.wait(LOOP_STEP_MS * 2);
   }
   return new Promise<void>((done) => {
-    const t0 = performance.now();
-    const step = (now: number) => {
+    const t0 = clock.now();
+    const step = () => {
       if (!isCurrent()) return done();
-      const t = Math.min(1, (now - t0) / CRUISE_MS);
+      const t = Math.min(1, (clock.now() - t0) / CRUISE_MS);
       useScene.getState().setCruise(cruiseAt(t));
       if (t < 1) requestAnimationFrame(step);
       else done();
@@ -208,18 +210,18 @@ export function carPThenI(isCurrent: () => boolean): Promise<void> {
 }
 
 /** The dissolve: the car fades into the drone in the same frame, with the mapping labelled (a cut under reduced motion). */
-export function dissolveToDrone(isCurrent: () => boolean): Promise<void> {
+export function dissolveToDrone(isCurrent: () => boolean, clock: StageClock = REAL_CLOCK): Promise<void> {
   const s = useScene.getState();
   if (spatialMs() <= 0) {
     s.setCruise({ pos: 1, fade: 1, phase: "map" });
-    return new Promise<void>((done) => setTimeout(done, LOOP_STEP_MS * 2));
+    return clock.wait(LOOP_STEP_MS * 2);
   }
   s.setCruise({ phase: "map" });
   return new Promise<void>((done) => {
-    const t0 = performance.now();
-    const step = (now: number) => {
+    const t0 = clock.now();
+    const step = () => {
       if (!isCurrent()) return done();
-      const k = Math.min(1, (now - t0) / (LOOP_STEP_MS * 1.5));
+      const k = Math.min(1, (clock.now() - t0) / (LOOP_STEP_MS * 1.5));
       useScene.getState().setCruise({ fade: k });
       if (k < 1) requestAnimationFrame(step);
       else done();
@@ -228,7 +230,7 @@ export function dissolveToDrone(isCurrent: () => boolean): Promise<void> {
   });
 }
 
-export const ANIMATIONS: Record<string, (isCurrent: () => boolean) => Promise<void>> = {
+export const ANIMATIONS: Record<string, (isCurrent: () => boolean, clock?: StageClock) => Promise<void>> = {
   "feedback-loop": feedbackLoop,
   "car-p-then-i": carPThenI,
   "dissolve-to-drone": dissolveToDrone,

@@ -13,8 +13,10 @@ export const prefersReducedMotion = () => typeof window !== "undefined" && windo
 export function useDronePlayback() {
   const playing = useScene((s) => s.dronePlaying);
   const seq = useScene((s) => s.droneRun?.seq ?? 0);
+  // A stopped lesson pauses its run where it is; Continue plays on from there (droneT_s is kept).
+  const paused = useScene((s) => s.stagePaused);
   useEffect(() => {
-    if (!playing) return;
+    if (!playing || paused) return;
     const from = useScene.getState().droneT_s;
     const t0 = performance.now();
     let raf = 0;
@@ -26,5 +28,5 @@ export function useDronePlayback() {
     };
     raf = requestAnimationFrame(step);
     return () => cancelAnimationFrame(raf);
-  }, [playing, seq]);
+  }, [playing, seq, paused]);
 }

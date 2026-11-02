@@ -1,6 +1,7 @@
 import { ANIMATIONS } from "./animations";
 import { MANIFESTS } from "./manifests";
 import { useScene, type CameraShot, type MotionKind, type ShotView } from "./sceneStore";
+import type { StageClock } from "./stageClock";
 
 // The stage director's cues on the page (V1, Nov 2 2026): animations with their motion label, named
 // camera shots and named overlays, all looked up in the manifest of the scene on stage. The validator
@@ -35,7 +36,7 @@ export function motionOf(animation: string): MotionKind | null {
  * Plays a named animation with its label on stage while it moves. Resolves when it ends (at once for a
  * name the page does not have). `isCurrent` turns false when the line it belongs to was interrupted.
  */
-export async function playAnimation(id: string, isCurrent: () => boolean): Promise<void> {
+export async function playAnimation(id: string, isCurrent: () => boolean, clock?: StageClock): Promise<void> {
   const play = ANIMATIONS[id];
   if (!play) {
     console.warn(`[stage] the page has no animation "${id}"`);
@@ -44,7 +45,7 @@ export async function playAnimation(id: string, isCurrent: () => boolean): Promi
   const s = useScene.getState();
   s.setAnimating({ id, motion: motionOf(id) ?? "illustrative" });
   try {
-    await play(isCurrent);
+    await play(isCurrent, clock);
   } finally {
     if (useScene.getState().animating?.id === id) useScene.getState().setAnimating(null);
   }

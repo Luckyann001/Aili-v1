@@ -40,17 +40,28 @@ export interface LessonState {
   answers: Record<string, string>;
   /** Feedback for an answer given on the current beat (e.g. the check), once chosen. */
   answerFeedback: string | null;
+  /**
+   * Stopped mid-sentence (V1 slice 3): the beat and the sentence it stopped on. The stage stands still
+   * and Continue carries on from that sentence. Dropped (and the beat replayed instead) if the stage
+   * changes meanwhile.
+   */
+  pause: { beatIndex: number; line: number } | null;
 }
 
 export type LessonEvent =
   | { type: "start" }
   | { type: "beatEnded"; rev: number; beatIndex: number }
   | { type: "choose"; rev: number; choice: string }
-  | { type: "stop" }
-  | { type: "resume" };
+  /** `line`: the sentence it stopped on, when it stopped while speaking (a pause); otherwise the beat replays on Continue. */
+  | { type: "stop"; line?: number }
+  /** The stage changed while paused: the paused motion is let go, and Continue replays the beat. */
+  | { type: "dropPause" }
+  | { type: "resume" }
+  /** The player has carried on from the pause: it is used up. */
+  | { type: "resumed" };
 
 export const NOT_SURE = "not-sure";
-export const initialLesson: LessonState = { status: "idle", beatIndex: 0, rev: 0, choices: null, answers: {}, answerFeedback: null };
+export const initialLesson: LessonState = { status: "idle", beatIndex: 0, rev: 0, choices: null, answers: {}, answerFeedback: null, pause: null };
 
 export const choicesOf = (beat: BeatDef): Choice[] | null =>
   ((beat.actions ?? []).find((a) => a.type === "show_choices")?.choices as Choice[] | undefined) ?? null;
@@ -66,15 +77,15 @@ export function feedbackText(fb: FeedbackDef, answer: string | undefined): strin
 export function lessonReducer(beats: readonly BeatDef[], s: LessonState, e: LessonEvent): LessonState {
   switch (e.type) {
     case "start":
-      return { status: "playing", beatIndex: 0, rev: s.rev + 1, choices: null, answers: {}, answerFeedback: null };
+      return { status: "playing", beatIndex: 0, rev: s.rev + 1, choices: null, answers: {}, answerFeedback: null, pause: null };
 
     case "beatEnded": {
       if (e.rev !== s.rev || e.beatIndex !== s.beatIndex || s.status !== "playing") return s;
       const beat = beats[s.beatIndex]!;
       const choices = choicesOf(beat);
       if (choices) return { ...s, status: "awaiting", choices };
-      if (s.beatIndex >= beats.length - 1) return { ...s, status: "done" };
-      return { ...s, beatIndex: s.beatIndex + 1, answerFeedback: null };
+      if (s.beatIndex >= beats.length - 1) return { ...s, status: "done", pause: null };
+      return { ...s, beatIndex: s.beatIndex + 1, answerFeedback: null, pause: null };
     }
 
     case "choose": {
@@ -91,16 +102,27 @@ export function lessonReducer(beats: readonly BeatDef[], s: LessonState, e: Less
         status: last ? "done" : "playing",
         beatIndex: last ? s.beatIndex : s.beatIndex + 1,
         rev: s.rev + 1, // the answer is new learner input: anything still queued is stale
+        pause: null,
       };
     }
 
     case "stop":
       if (s.status !== "playing" && s.status !== "awaiting") return s;
-      return { ...s, status: "stopped", choices: null, rev: s.rev + 1 };
+      // Mid-sentence: a pause (the same revision, so the beat's motion is only frozen, not dropped).
+      if (s.status === "playing" && e.line !== undefined) return { ...s, status: "stopped", choices: null, pause: { beatIndex: s.beatIndex, line: e.line } };
+      return { ...s, status: "stopped", choices: null, rev: s.rev + 1, pause: null };
+
+    case "dropPause":
+      return s.pause ? { ...s, pause: null, rev: s.rev + 1 } : s;
 
     case "resume":
       if (s.status !== "stopped") return s;
-      return { ...s, status: "playing", rev: s.rev + 1 }; // replays the current beat
+      // From a pause: carry on from its sentence (same revision). Otherwise: replay the current beat.
+      if (s.pause && s.pause.beatIndex === s.beatIndex) return { ...s, status: "playing" };
+      return { ...s, status: "playing", rev: s.rev + 1, pause: null };
+
+    case "resumed":
+      return s.pause ? { ...s, pause: null } : s;
   }
 }
 

@@ -122,6 +122,9 @@ export interface SceneState {
   /** The scripted animation playing now and its label (null when none); a drone run's label comes from dronePlaying. */
   animating: { id: string; motion: MotionKind } | null;
   setAnimating: (a: { id: string; motion: MotionKind } | null) => void;
+  /** The lesson is stopped mid-sentence (V1 slice 3): its motion and the drone's run stand still until Continue. */
+  stagePaused: boolean;
+  setStagePaused: (paused: boolean) => void;
   /** Who picked the selected part: the learner (parts list, click) or Aili (highlight_part). */
   selectedBy: Actor | null;
   viewer: ViewerStatus;
@@ -192,6 +195,8 @@ export const createSceneSlice = (set: (fn: (s: SceneState) => Partial<SceneState
       const h = run.result.trace.height_m;
       const t_s = opts.snap ? runLength_s(run.result) : 0;
       return {
+        // A new run is the learner's (or a new beat's): nothing on stage stays paused for it.
+        stagePaused: false,
         droneRun: run,
         droneGhost: s.droneRun,
         droneT_s: t_s,
@@ -249,6 +254,8 @@ export const createSceneSlice = (set: (fn: (s: SceneState) => Partial<SceneState
   showOverlay: (id) => set((s) => (s.overlays.includes(id) ? {} : { overlays: [...s.overlays, id] })),
   animating: null,
   setAnimating: (animating) => set(() => ({ animating })),
+  stagePaused: false,
+  setStagePaused: (stagePaused) => set((s) => (s.stagePaused === stagePaused ? {} : { stagePaused })),
   selectedBy: null,
   viewer: "loading",
   setViewer: (viewer) => set(() => ({ viewer })),

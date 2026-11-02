@@ -7,7 +7,8 @@ import { LEVER_SOLVER } from "@/scene/manifests";
 import type { SceneId } from "@/scene/models";
 import { cameraShot, playAnimation, showOverlay } from "@/scene/cues";
 import { runPlaceholders } from "@/scene/droneRun";
-import { useScene } from "@/scene/sceneStore";
+import { useScene, type SceneState } from "@/scene/sceneStore";
+import { lessonClock } from "@/scene/stageClock";
 import { prefersReducedMotion } from "@/scene/useDronePlayback";
 import { useVoice } from "@/voice/store";
 import { cueIndex, scheduleCues } from "@/voice/cueScheduler";
@@ -58,9 +59,11 @@ function runFinished(afterSeq: number, rev: number): Promise<boolean> {
   });
 }
 
+/** What counts as the learner changing the stage while the lesson is paused. */
+const stageKey = (s: SceneState) => JSON.stringify([s.activeScene, s.droneRun?.seq ?? 0, s.drone.settings, s.servo, s.leverDistance_m, s.bagReach_m, s.servoView, s.exploded]);
+
 /** After an animation finishes, the result stays on screen at least this long before the next beat. */
 export const RESULT_HOLD_MS = 2500;
-
 
 interface Voice {
   say: (lines: readonly string[], onDone: () => void, opts?: { onLine?: LineHook }) => number;
@@ -92,6 +95,10 @@ export function useLessonPlayer(voice: Voice) {
   );
 
   const current = useCallback((r: number) => useLesson.getState().rev === r, []);
+  /** The sentence playing now (for a pause), the actions this beat has already run, and its unfinished work. */
+  const at = useRef<{ beatIndex: number; line: number } | null>(null);
+  const fired = useRef(new Set<object>());
+  const work = useRef<Promise<void>[]>([]);
 
   // Slide the weight to the far end (shared with live turns: scene/animations.ts).
   const applyActions = useCallback(
@@ -99,6 +106,9 @@ export function useLessonPlayer(voice: Voice) {
       const work: Promise<void>[] = [];
       for (const a of actions) {
         if (!current(r)) break; // stale: the lesson was stopped or moved on
+        // Once per beat: a Continue after a pause replays its sentence, not what that sentence already did.
+        if (fired.current.has(a)) continue;
+        fired.current.add(a);
         const scene = useScene.getState();
         switch (a.type) {
           case "select_scene":
@@ -128,7 +138,7 @@ export function useLessonPlayer(voice: Voice) {
               useLesson.getState().setGauge(true);
               useLesson.getState().setRevealDone(false);
               work.push(
-                playAnimation("slide-weight-out", () => current(r))
+                playAnimation("slide-weight-out", () => current(r), lessonClock)
                   .then(() => {
                     if (current(r)) useLesson.getState().setRevealDone(true);
                   })
@@ -137,7 +147,7 @@ export function useLessonPlayer(voice: Voice) {
               );
             } else {
               // Any other animation the stage knows (the drone's feedback loop), as a live turn plays it.
-              work.push(playAnimation(a.animation as string, () => current(r)));
+              work.push(playAnimation(a.animation as string, () => current(r), lessonClock));
             }
             break;
           case "camera_shot":
@@ -160,8 +170,19 @@ export function useLessonPlayer(voice: Voice) {
     if (status !== "playing" || !lesson.beats) return;
     const beat = lesson.beats[beatIndex]!;
     const r = rev;
-    if (beat.kind === "framing") useLesson.getState().setGauge(false);
-    const speak = () => {
+    // Nothing on stage stays paused once the lesson plays again (a Continue resumes it, a replay lets it go).
+    const unpause = () => {
+      lessonClock.resume();
+      useScene.getState().setStagePaused(false);
+    };
+    const pause = lesson.pause && lesson.pause.beatIndex === beatIndex ? lesson.pause : null;
+    if (!pause) {
+      fired.current = new Set();
+      work.current = [];
+    }
+    if (beat.kind === "framing" && !pause) useLesson.getState().setGauge(false);
+    const speak = (from = 0) => {
+      unpause();
       const values = placeholderValues();
       const lines = beat.narration.map((n) => fill(n.text, values));
       // Feedback about an earlier answer (the reveal compares with the prediction), in plain words.
@@ -171,27 +192,36 @@ export function useLessonPlayer(voice: Voice) {
       }
       // The beat's own actions first (choices are shown by the runner after the narration), then each
       // sentence's as it starts, or on its cue word; anything still waiting fires as the sentence ends.
-      const work: Promise<void>[] = [applyActions((beat.actions ?? []).filter((a) => a.type !== "show_choices"), r)];
-      const onLine: LineHook = (seq) => {
+      work.current.push(applyActions((beat.actions ?? []).filter((a) => a.type !== "show_choices"), r));
+      const onLine: LineHook = (i) => {
+        const seq = i + from;
+        at.current = { beatIndex, line: seq };
         const own = beat.narration[seq]?.actions ?? [];
         if (!own.length || !current(r)) return;
-        work.push(applyActions(own.filter((a) => !a.cue_word), r));
+        work.current.push(applyActions(own.filter((a) => !a.cue_word), r));
         const cued = own.filter((a) => a.cue_word);
         if (!cued.length) return;
-        return scheduleCues(cued.map((a) => ({ at: Math.max(0, cueIndex(lines[seq]!, a.cue_word!)), fire: () => void work.push(applyActions([a], r)) })));
+        return scheduleCues(cued.map((a) => ({ at: Math.max(0, cueIndex(lines[seq]!, a.cue_word!)), fire: () => void work.current.push(applyActions([a], r)) })));
       };
       let spoken = false;
       sayOwn(
-        lines,
+        lines.slice(from),
         () => {
           spoken = true;
-          void Promise.all(work).then(() => {
+          void Promise.all(work.current).then(() => {
             if (spoken && current(r)) useLesson.getState().dispatch({ type: "beatEnded", rev: r, beatIndex });
           });
         },
         onLine,
       );
     };
+    // Continue after a pause: carry on from the sentence it stopped on, with the stage as it was.
+    if (pause) {
+      useLesson.getState().dispatch({ type: "resumed" });
+      speak(pause.line);
+      return;
+    }
+    unpause();
     // A beat whose words need the learner's run: set the stage, wait for Run and the run's end, then speak.
     if (learnerRun(beat)) {
       // The run count when this beat first waited; a stop and Continue on the same beat keep it, so a
@@ -220,6 +250,19 @@ export function useLessonPlayer(voice: Voice) {
     sayOwn([answerFeedback, CLOSING_LINE], () => {});
   }, [status, answerFeedback, sayOwn]);
 
+  // While paused, the learner changing the stage (another scene, a run, a setting, the servo or the
+  // explode) lets the paused motion go: it settles, and Continue replays the beat from its start.
+  useEffect(
+    () =>
+      useScene.subscribe((s, prev) => {
+        if (!useLesson.getState().pause || stageKey(s) === stageKey(prev)) return;
+        lessonClock.resume();
+        useScene.getState().setStagePaused(false);
+        useLesson.getState().dispatch({ type: "dropPause" });
+      }),
+    [],
+  );
+
   // A Run pressed while the lesson is stopped on a beat that waits for one: the lesson continues, and the
   // explanation plays once the run ends (the beat's run baseline is kept, so this run counts).
   useEffect(
@@ -241,7 +284,15 @@ export function useLessonPlayer(voice: Voice) {
         const l = useLesson.getState();
         // Only an interruption while the lesson is speaking stops it (Stop, Escape, the mic, Space, a typed
         // question). Waiting for an answer or for Run, the mic, Space and Escape no longer stop it by accident.
-        if (l.status === "playing" && !l.awaitingRun) l.dispatch({ type: "stop" });
+        if (l.status === "playing" && !l.awaitingRun) {
+          // Mid-sentence: the stage pauses with the voice (its motion and the drone's run stand still).
+          const line = at.current?.beatIndex === l.beatIndex ? at.current.line : undefined;
+          if (line !== undefined) {
+            lessonClock.pause();
+            useScene.getState().setStagePaused(true);
+          }
+          l.dispatch({ type: "stop", line });
+        }
       }),
     [],
   );

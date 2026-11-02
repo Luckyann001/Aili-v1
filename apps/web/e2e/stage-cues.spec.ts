@@ -1,6 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
-import { installVoiceFakes } from "./voiceFakes";
+import { fakeLog, installVoiceFakes } from "./voiceFakes";
 
 // The stage director's cues (V1, Nov 2 2026) on the page: a named camera shot, a named overlay and a
 // labelled animation from a scripted fake-director turn, and the "Simulated" label on a drone run.
@@ -63,6 +63,42 @@ test.describe("stage director cues", () => {
     // "weight" is the 8th of 16 words: about 1.3 s into a 3 s line; never at its start, always before its end.
     expect(lit.t - line.t).toBeGreaterThan(900);
     expect(lit.t - line.t).toBeLessThan(2900);
+  });
+
+  test("pause and resume: an interrupt mid-sentence freezes the run; Continue carries on from that sentence", async ({ page }, info) => {
+    test.skip(info.project.name !== "desktop", "timing, once");
+    await installVoiceFakes(page, { speakMs: 4000 });
+    await page.goto("/learn?lesson=drone-pid");
+    await expect(page.locator('[data-viewer="ready"]')).toBeVisible({ timeout: 20000 });
+    await page.getByRole("group", { name: "Lesson" }).getByRole("button").click();
+    const LINE2 = "Many times a second it measures its height and decides how hard to spin its propellers.";
+    await expect.poll(async () => (await fakeLog(page)).spoken.includes(LINE2), { timeout: 20000 }).toBe(true);
+    await page.keyboard.press("Escape");
+    await expect(host(page)).toHaveAttribute("data-paused", "yes");
+    const t = await host(page).getAttribute("data-drone-t");
+    await page.waitForTimeout(1000);
+    expect(await host(page).getAttribute("data-drone-t")).toBe(t); // the run stands still
+    await expect(page.locator("[data-motion]")).toHaveCount(0); // nothing is moving, so nothing is labelled
+    const before = (await fakeLog(page)).spoken.length;
+    await page.getByRole("group", { name: "Lesson" }).getByRole("button", { name: "Continue the lesson" }).click();
+    await expect(host(page)).toHaveAttribute("data-paused", "no");
+    await expect.poll(async () => (await fakeLog(page)).spoken.slice(before)[0], { timeout: 10000 }).toBe(LINE2); // from the sentence it stopped on
+    await expect.poll(async () => Number(await host(page).getAttribute("data-drone-t")), { timeout: 5000 }).toBeGreaterThan(Number(t)); // the run plays on
+    expect((await fakeLog(page)).spoken.filter((l) => l === "This drone has no pilot.")).toHaveLength(1); // not replayed from the start
+  });
+
+  test("while paused, the learner's own Run lets the pause go: the run plays", async ({ page }, info) => {
+    test.skip(info.project.name !== "desktop", "once");
+    await installVoiceFakes(page, { speakMs: 4000 });
+    await page.goto("/learn?lesson=drone-pid");
+    await expect(page.locator('[data-viewer="ready"]')).toBeVisible({ timeout: 20000 });
+    await page.getByRole("group", { name: "Lesson" }).getByRole("button").click();
+    await expect.poll(async () => (await fakeLog(page)).spoken.length, { timeout: 20000 }).toBeGreaterThan(1);
+    await page.keyboard.press("Escape");
+    await expect(host(page)).toHaveAttribute("data-paused", "yes");
+    await page.getByRole("button", { name: /^Run( again)?$/ }).first().click();
+    await expect(host(page)).toHaveAttribute("data-paused", "no");
+    await expect.poll(async () => Number(await host(page).getAttribute("data-drone-t")), { timeout: 5000 }).toBeGreaterThan(0.5);
   });
 
   test("a drone run is labelled simulated while it flies", async ({ page }) => {
