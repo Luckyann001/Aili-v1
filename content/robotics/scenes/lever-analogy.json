@@ -16,7 +16,7 @@
     { "id": "weight_distance_m", "label": "Weight distance from the hand", "unit": "m", "min": 0.03, "max": 0.3, "step": 0.01, "default": 0.05 }
   ],
   "animations": [
-    { "id": "slide-weight-out", "description": "The weight slides from near the hand to the far end." }
+    { "id": "slide-weight-out", "description": "The weight slides from near the hand to the far end.", "motion": "illustrative" }
   ],
   "solver": {
     "id": "solver.lever-relative-effort",

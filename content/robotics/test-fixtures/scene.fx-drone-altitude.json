@@ -205,16 +205,16 @@
   "animations": [
     {
       "id": "feedback-loop",
-      "description": "The Measure, Compare, Correct ring draws around the drone: the height sensor glows, the error bracket appears, the thrust arrow grows."
+      "description": "The Measure, Compare, Correct ring draws around the drone: the height sensor glows, the error bracket appears, the thrust arrow grows.", "motion": "illustrative"
     },
     {
       "id": "drone-explode",
-      "description": "The drone's parts move apart so each one can be seen (illustrative spacing).",
+      "description": "The drone's parts move apart so each one can be seen (illustrative spacing).", "motion": "illustrative",
       "uses_asset": true
     },
     {
       "id": "drone-assemble",
-      "description": "The drone's parts go back together.",
+      "description": "The drone's parts go back together.", "motion": "illustrative",
       "uses_asset": true
     }
   ],

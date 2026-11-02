@@ -38,7 +38,7 @@
   "animations": [
     {
       "id": "slide-weight-out",
-      "description": "The weight slides from near the hand to the far end."
+      "description": "The weight slides from near the hand to the far end.", "motion": "illustrative"
     }
   ],
   "solver": {

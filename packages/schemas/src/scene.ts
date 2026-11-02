@@ -52,10 +52,18 @@ export const SceneParam = z
     if (!p.id.endsWith(PARAM_UNIT_SUFFIX[p.unit])) ctx.addIssue({ code: "custom", message: `${p.id}: unit "${p.unit}" does not match the ID` });
   });
 
+/**
+ * Every motion on stage is labelled (V1 stage director, Nov 2 2026): "simulated" when the solver drives
+ * it (real numbers), "illustrative" when it is a scripted animation for the eye.
+ */
+export const Motion = z.enum(["simulated", "illustrative"]);
+export type Motion = z.infer<typeof Motion>;
+
 export const SceneAnimation = z
   .object({
     id: KebabId,
     description: z.string().min(1),
+    motion: Motion,
     /** Plays on the scene's 3D asset (explode, open, assemble): offered to the professor only when that asset is published. */
     uses_asset: z.literal(true).optional(),
     /**
@@ -97,6 +105,29 @@ export const ScenePreset = z
   .strict()
   .refine((p) => Object.keys(p.values).length > 0, "a preset sets at least one setting");
 
+/**
+ * A named camera shot (V1 stage director): the professor may call it by name; the page frames the listed
+ * parts from the given direction. Never a free camera position from the model.
+ */
+export const CameraShot = z
+  .object({
+    id: KebabId,
+    description: z.string().min(1),
+    /** The parts to frame (this scene's own part IDs). */
+    frame: z.array(z.string().min(1)).min(1),
+    view: z.enum(["front", "side", "top", "three-quarter"]),
+  })
+  .strict();
+
+/** A named overlay on the stage (a bracket, a ring, a label group), optionally pinned to parts. */
+export const SceneOverlay = z
+  .object({
+    id: KebabId,
+    description: z.string().min(1),
+    anchors: z.array(z.string().min(1)).default([]),
+  })
+  .strict();
+
 /** A 3D asset's ID (asset manifests live in the capability registry). */
 export const AssetId = z.string().regex(/^asset\.[a-z0-9]+(-[a-z0-9]+)*$/, "IDs look like asset.some-name");
 
@@ -118,6 +149,8 @@ export const SceneManifest = z
     parts: z.array(ScenePart).min(1),
     params: z.array(SceneParam).default([]),
     animations: z.array(SceneAnimation).default([]),
+    camera_shots: z.array(CameraShot).default([]),
+    overlays: z.array(SceneOverlay).default([]),
     presets: z.array(ScenePreset).default([]),
     /** The 3D asset this scene draws, if any (its manifest is in the capability registry). */
     asset: AssetId.optional(),
@@ -139,11 +172,18 @@ export const SceneManifest = z
       ["part", s.parts.map((p) => p.id)],
       ["setting", s.params.map((p) => p.id)],
       ["animation", s.animations.map((a) => a.id)],
+      ["camera shot", s.camera_shots.map((c) => c.id)],
+      ["overlay", s.overlays.map((o) => o.id)],
       ["preset", s.presets.map((p) => p.id)],
     ] as const) {
       const dup = ids.find((id, i) => ids.indexOf(id) !== i);
       if (dup) ctx.addIssue({ code: "custom", message: `${s.id}: duplicate ${what} ID "${dup}"` });
     }
+    // Camera shots and overlays name this scene's own parts.
+    for (const c of s.camera_shots)
+      for (const id of c.frame) if (!s.parts.some((p) => p.id === id)) ctx.addIssue({ code: "custom", message: `${s.id}: camera shot "${c.id}" frames "${id}", which is not one of this scene's parts` });
+    for (const o of s.overlays)
+      for (const id of o.anchors) if (!s.parts.some((p) => p.id === id)) ctx.addIssue({ code: "custom", message: `${s.id}: overlay "${o.id}" is pinned to "${id}", which is not one of this scene's parts` });
     // An animation's effect names one of this scene's own settings, never the learner's rating.
     for (const a of s.animations)
       for (const e of a.sets) {

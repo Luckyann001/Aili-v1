@@ -103,46 +103,46 @@
   "animations": [
     {
       "id": "slide-load-out",
-      "description": "The load slides along the arm to its end."
+      "description": "The load slides along the arm to its end.", "motion": "illustrative"
     },
     {
       "id": "eq-force",
-      "description": "Equation step 1: the load's weight, a force F, as a downward arrow at the load."
+      "description": "Equation step 1: the load's weight, a force F, as a downward arrow at the load.", "motion": "illustrative"
     },
     {
       "id": "eq-distance",
-      "description": "Equation step 2: the distance d from the joint to the load, as a line along the arm."
+      "description": "Equation step 2: the distance d from the joint to the load, as a line along the arm.", "motion": "illustrative"
     },
     {
       "id": "eq-torque",
-      "description": "Equation step 3: F times d becomes the load's torque, the curved arrow at the joint."
+      "description": "Equation step 3: F times d becomes the load's torque, the curved arrow at the joint.", "motion": "illustrative"
     },
     {
       "id": "eq-arm-share",
-      "description": "Equation step 4: the arm's own weight, at the middle of the arm, adds its share of torque."
+      "description": "Equation step 4: the arm's own weight, at the middle of the arm, adds its share of torque.", "motion": "illustrative"
     },
     {
       "id": "eq-margin",
-      "description": "Equation step 5: the total torque against the servo's rated torque, the margin gauge."
+      "description": "Equation step 5: the total torque against the servo's rated torque, the margin gauge.", "motion": "illustrative"
     },
     {
       "id": "servo-explode",
-      "description": "The servo's parts move apart along the shaft so each one can be seen.",
+      "description": "The servo's parts move apart along the shaft so each one can be seen.", "motion": "illustrative",
       "uses_asset": true
     },
     {
       "id": "servo-open",
-      "description": "The servo case lifts away; the gears, motor and board stay in place.",
+      "description": "The servo case lifts away; the gears, motor and board stay in place.", "motion": "illustrative",
       "uses_asset": true
     },
     {
       "id": "servo-assemble",
-      "description": "The servo's parts go back together.",
+      "description": "The servo's parts go back together.", "motion": "illustrative",
       "uses_asset": true
     },
     {
       "id": "servo-gears-turn",
-      "description": "Illustrative animation, not a simulation: the gears turn at the speeds their tooth counts give.",
+      "description": "Illustrative animation, not a simulation: the gears turn at the speeds their tooth counts give.", "motion": "illustrative",
       "uses_asset": true
     }
   ],

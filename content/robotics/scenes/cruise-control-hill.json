@@ -48,11 +48,11 @@
   "animations": [
     {
       "id": "car-p-then-i",
-      "description": "Illustrative animation, not a simulation: the car climbs the hill with a P-like rule and settles a little slower than its set speed, then a driver who notices 'slow for a while' (I) closes the gap."
+      "description": "Illustrative animation, not a simulation: the car climbs the hill with a P-like rule and settles a little slower than its set speed, then a driver who notices 'slow for a while' (I) closes the gap.", "motion": "illustrative"
     },
     {
       "id": "dissolve-to-drone",
-      "description": "The car fades out as the drone fades in at the same place, with the mapping labelled (set speed to target height, hill to gravity, accelerator to thrust)."
+      "description": "The car fades out as the drone fades in at the same place, with the mapping labelled (set speed to target height, hill to gravity, accelerator to thrust).", "motion": "illustrative"
     }
   ],
   "auto_select": false

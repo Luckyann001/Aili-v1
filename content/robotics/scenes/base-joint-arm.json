@@ -19,6 +19,6 @@
     { "id": "end_weight_size_m", "label": "End weight size", "unit": "m", "min": 0.02, "max": 0.05, "step": 0.005, "default": 0.03 }
   ],
   "animations": [
-    { "id": "explode", "description": "Parts move apart along the vertical axis." }
+    { "id": "explode", "description": "Parts move apart along the vertical axis.", "motion": "illustrative" }
   ]
 }
