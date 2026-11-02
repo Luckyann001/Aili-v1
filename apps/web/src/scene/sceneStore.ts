@@ -13,6 +13,15 @@ import { DEFAULT_SERVO_PARAMS, parseRating, setServoParam, type EqStep, type Ser
 export type Actor = "professor" | "learner";
 /** The camera's framing: the whole scene, or the servo's parts close up (anatomy). */
 export type CameraView = "scene" | "anatomy";
+/** A named camera shot from the scene's manifest (V1 stage director): the parts to frame, and from where. */
+export type ShotView = "front" | "side" | "top" | "three-quarter";
+export interface CameraShot {
+  id: string;
+  frame: readonly string[];
+  view: ShotView;
+}
+/** What is moving on stage right now, labelled (V1): a solver run is simulated, a scripted animation illustrative. */
+export type MotionKind = "simulated" | "illustrative";
 
 /** loading: 3D code still downloading · ready: rendering · fallback: still picture (no WebGL or it failed). */
 export type ViewerStatus = "loading" | "ready" | "fallback";
@@ -104,6 +113,15 @@ export interface SceneState {
   /** Increments whenever the camera should move to cameraView. */
   cameraToken: number;
   setCameraView: (v: CameraView) => void;
+  /** The camera shot the stage director called (null: the scene's own framing). Cleared by a new scene or Reset view. */
+  shot: CameraShot | null;
+  setShot: (shot: CameraShot) => void;
+  /** Named overlays on stage (V1 stage director); cleared by a new scene. */
+  overlays: readonly string[];
+  showOverlay: (id: string) => void;
+  /** The scripted animation playing now and its label (null when none); a drone run's label comes from dronePlaying. */
+  animating: { id: string; motion: MotionKind } | null;
+  setAnimating: (a: { id: string; motion: MotionKind } | null) => void;
   /** Who picked the selected part: the learner (parts list, click) or Aili (highlight_part). */
   selectedBy: Actor | null;
   viewer: ViewerStatus;
@@ -136,7 +154,7 @@ export const createSceneSlice = (set: (fn: (s: SceneState) => Partial<SceneState
     set((s) =>
       s.activeScene === id
         ? {}
-        : { activeScene: id, droneLoop: 0, cruise: CRUISE_START, selectedId: null, selectedBy: null, inspectorOpen: false, exploded: false, equation: [], eqGrow: 1, servoView: "assembled", servoFrom: "assembled", servoMotion: 1, servoSeq: s.servoSeq + 1, servoBy: null, cameraView: "scene", gearsTurning: false, gearsBy: null, gearsSeq: s.gearsSeq + 1 },
+        : { activeScene: id, droneLoop: 0, cruise: CRUISE_START, selectedId: null, selectedBy: null, inspectorOpen: false, exploded: false, equation: [], eqGrow: 1, servoView: "assembled", servoFrom: "assembled", servoMotion: 1, servoSeq: s.servoSeq + 1, servoBy: null, cameraView: "scene", shot: null, overlays: [], gearsTurning: false, gearsBy: null, gearsSeq: s.gearsSeq + 1 },
     ),
   leverDistance_m: 0.05,
   bagReach_m: 0.1,
@@ -224,7 +242,13 @@ export const createSceneSlice = (set: (fn: (s: SceneState) => Partial<SceneState
   setServoMotion: (seq, k) => set((s) => (s.servoSeq === seq ? { servoMotion: Math.min(1, Math.max(0, k)) } : {})),
   cameraView: "scene",
   cameraToken: 0,
-  setCameraView: (v) => set((s) => (s.cameraView === v ? {} : { cameraView: v, cameraToken: s.cameraToken + 1 })),
+  setCameraView: (v) => set((s) => (s.cameraView === v ? {} : { cameraView: v, shot: null, cameraToken: s.cameraToken + 1 })),
+  shot: null,
+  setShot: (shot) => set((s) => ({ shot, cameraView: "scene", cameraToken: s.cameraToken + 1 })),
+  overlays: [],
+  showOverlay: (id) => set((s) => (s.overlays.includes(id) ? {} : { overlays: [...s.overlays, id] })),
+  animating: null,
+  setAnimating: (animating) => set(() => ({ animating })),
   selectedBy: null,
   viewer: "loading",
   setViewer: (viewer) => set(() => ({ viewer })),
@@ -247,7 +271,7 @@ export const createSceneSlice = (set: (fn: (s: SceneState) => Partial<SceneState
       return def ? { params: { ...s.params, [id]: clampParam(def, value) } } : {};
     }),
   toggleLabels: () => set((s) => ({ labelsOn: !s.labelsOn })),
-  resetView: () => set((s) => ({ resetToken: s.resetToken + 1, cameraView: "scene" })),
+  resetView: () => set((s) => ({ resetToken: s.resetToken + 1, cameraView: "scene", shot: null })),
 });
 
 export const useScene = create<SceneState>()((set) => createSceneSlice(set));

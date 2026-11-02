@@ -6,7 +6,7 @@ import { z } from "zod";
 // never reach M3: there, history and scene state live on the server (m2-plan hard rule).
 
 /** The fake director's scripted cases (testing only). */
-export const FAKE_CASES = ["valid", "invalid-id", "out-of-bounds", "hard-coded-number", "pedagogy-violation", "solver-failure", "slow"] as const;
+export const FAKE_CASES = ["valid", "invalid-id", "out-of-bounds", "hard-coded-number", "pedagogy-violation", "solver-failure", "slow", "stage-cues"] as const;
 export type FakeCase = (typeof FAKE_CASES)[number];
 
 /** A random ID per page (client session). Turn IDs repeat across pages; this keeps them apart. */

@@ -12,6 +12,10 @@ const STAGE_ACTIONS = [
   z.object({ type: z.literal("highlight_part"), part: KebabId }).strict(),
   z.object({ type: z.literal("set_parameter"), param: z.string().min(1), value: z.number() }).strict(),
   z.object({ type: z.literal("play_animation"), animation: KebabId }).strict(),
+  /** A named camera shot from the scene's manifest (V1 stage director): never a free camera position. */
+  z.object({ type: z.literal("camera_shot"), shot: KebabId }).strict(),
+  /** A named overlay from the scene's manifest; overlays clear when the scene changes. */
+  z.object({ type: z.literal("show_overlay"), overlay: KebabId }).strict(),
   z
     .object({
       type: z.literal("show_choices"),

@@ -2145,3 +2145,13 @@
   text-align: left;
   font-weight: 400;
 }
+
+/* What is moving on stage, labelled (V1 stage director): bottom left of the safe area, clear of the
+   loop steps (top) and the explanation space (right). */
+.motionBadge {
+  position: absolute;
+  z-index: 3;
+  left: var(--aili-space-2);
+  bottom: var(--aili-space-2);
+  pointer-events: none;
+}

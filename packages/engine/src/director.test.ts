@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { Action } from "@aili/schemas";
-import { analogyObjects, analogyWarnings, assembleProfessorPrompt, checkNarration, dropStrayActionFields, highlightErrors, refersToPart, segmentWarnings, lenientCandidate, normalizeActionBinding, EMPTY_ANSWER, NARRATION_MAX_CHARS, splitLongNarration, substituteGuideQuestion, validateDirectorResponse, type Shortlist, type TurnContext } from "./index";
+import { analogyObjects, analogyWarnings, assembleProfessorPrompt, checkNarration, dropStrayActionFields, highlightErrors, refersToPart, segmentWarnings, lenientCandidate, normalizeActionBinding, EMPTY_ANSWER, NARRATION_MAX_CHARS, splitLongNarration, substituteGuideQuestion, shortlist, validateDirectorResponse, type Shortlist, type TurnContext } from "./index";
 import { fixtureRegistry, fixtureShortlist } from "./__fixtures__/registry";
 
 // Structural validator for the director's response (docs/m2-plan.md slice 3). The shortlist comes
@@ -82,6 +82,16 @@ describe("rule: every ID is in this turn's shortlist", () => {
     expect(e.join()).toMatch(/actions\[1\]\.param: "arm_length_m" is not a setting of scene "fx-lever"/);
     expect(e).toContain(`actions[2].animation: "spin" is not an animation of scene "fx-lever"`);
     expect(errs({ actions: [{ type: "highlight_part", part: "weight" }] }, { shortlist: SL })).toContain(`actions[0].type: "highlight_part" needs a shortlisted scene on stage (select one first)`);
+  });
+
+  it("camera shots and overlays must be named in the manifest of the scene on stage (V1 stage director)", () => {
+    const drone = { shortlist: shortlist(loaded.registry, { concepts: ["ctl.proportional"], level: "L2" }), activeScene: "fx-drone-altitude" };
+    const e = errs({ actions: [{ type: "camera_shot", shot: "height-sensor" }, { type: "show_overlay", overlay: "loop-steps" }, { type: "camera_shot", shot: "close-up" }, { type: "show_overlay", overlay: "gap-bracket" }] }, drone);
+    expect(e.filter((x) => /actions\[[01]\]/.test(x))).toEqual([]);
+    expect(e).toContain(`actions[2].shot: "close-up" is not a camera shot of scene "fx-drone-altitude" (shots: whole-drone, height-sensor, rotor-and-motor)`);
+    expect(e).toContain(`actions[3].overlay: "gap-bracket" is not an overlay of scene "fx-drone-altitude" (overlays: loop-steps)`);
+    // The lever has none: any name is refused.
+    expect(errs({ actions: [{ type: "camera_shot", shot: "whole-drone" }] })).toContain(`actions[0].shot: "whole-drone" is not a camera shot of scene "fx-lever" (shots: none)`);
   });
 });
 

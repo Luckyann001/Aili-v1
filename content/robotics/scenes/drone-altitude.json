@@ -205,18 +205,29 @@
   "animations": [
     {
       "id": "feedback-loop",
-      "description": "The Measure, Compare, Correct ring draws around the drone: the height sensor glows, the error bracket appears, the thrust arrow grows.", "motion": "illustrative"
+      "description": "The Measure, Compare, Correct ring draws around the drone: the height sensor glows, the error bracket appears, the thrust arrow grows.",
+      "motion": "illustrative"
     },
     {
       "id": "drone-explode",
-      "description": "The drone's parts move apart so each one can be seen (illustrative spacing).", "motion": "illustrative",
+      "description": "The drone's parts move apart so each one can be seen (illustrative spacing).",
+      "motion": "illustrative",
       "uses_asset": true
     },
     {
       "id": "drone-assemble",
-      "description": "The drone's parts go back together.", "motion": "illustrative",
+      "description": "The drone's parts go back together.",
+      "motion": "illustrative",
       "uses_asset": true
     }
+  ],
+  "camera_shots": [
+    { "id": "whole-drone", "description": "The whole drone and its rotors, from above at an angle.", "frame": ["body", "rotor-1", "rotor-2", "rotor-3", "rotor-4"], "view": "three-quarter" },
+    { "id": "height-sensor", "description": "Close on the height sensor under the body, from the side.", "frame": ["sensor-altitude", "body"], "view": "side" },
+    { "id": "rotor-and-motor", "description": "Close on one arm: its motor and rotor.", "frame": ["arm-1", "motor-1", "rotor-1"], "view": "three-quarter" }
+  ],
+  "overlays": [
+    { "id": "loop-steps", "description": "The feedback loop's three steps named on stage, still: Measure, Compare, Correct.", "anchors": [] }
   ],
   "solver": {
     "id": "solver.pid-altitude-1d",

@@ -5,7 +5,7 @@ import { relativeEffort } from "@aili/solvers";
 import { LEVER_LENGTH_M } from "@/scene/layout";
 import { LEVER_SOLVER } from "@/scene/manifests";
 import type { SceneId } from "@/scene/models";
-import { ANIMATIONS, slideWeightOut } from "@/scene/animations";
+import { cameraShot, playAnimation, showOverlay } from "@/scene/cues";
 import { runPlaceholders } from "@/scene/droneRun";
 import { useScene } from "@/scene/sceneStore";
 import { prefersReducedMotion } from "@/scene/useDronePlayback";
@@ -92,8 +92,6 @@ export function useLessonPlayer(voice: Voice) {
   const current = useCallback((r: number) => useLesson.getState().rev === r, []);
 
   // Slide the weight to the far end (shared with live turns: scene/animations.ts).
-  const slideWeight = useCallback((r: number) => slideWeightOut(() => current(r)), [current]);
-
   const applyActions = useCallback(
     (beat: BeatDef, r: number): Promise<void> => {
       const work: Promise<void>[] = [];
@@ -128,7 +126,7 @@ export function useLessonPlayer(voice: Voice) {
               useLesson.getState().setGauge(true);
               useLesson.getState().setRevealDone(false);
               work.push(
-                slideWeight(r)
+                playAnimation("slide-weight-out", () => current(r))
                   .then(() => {
                     if (current(r)) useLesson.getState().setRevealDone(true);
                   })
@@ -137,16 +135,21 @@ export function useLessonPlayer(voice: Voice) {
               );
             } else {
               // Any other animation the stage knows (the drone's feedback loop), as a live turn plays it.
-              const play = ANIMATIONS[a.animation as string];
-              if (play) work.push(play(() => current(r)));
+              work.push(playAnimation(a.animation as string, () => current(r)));
             }
+            break;
+          case "camera_shot":
+            cameraShot(a.shot as string);
+            break;
+          case "show_overlay":
+            showOverlay(a.overlay as string);
             break;
           // show_choices is handled by the runner once the narration ends.
         }
       }
       return Promise.all(work).then(() => undefined);
     },
-    [current, slideWeight],
+    [current],
   );
 
   // Play a beat whenever the runner enters "playing" (start, next beat, answer, resume).

@@ -20,6 +20,7 @@ import { useLesson } from "@/lesson/store";
 import { usePerf } from "@/scene/perfReadout";
 import { partOffsetGltf, settled } from "@/scene/assetPose";
 import { GEAR_NODES, PINION_RAD_PER_S } from "@/scene/gears";
+import { SHOT_DIRS } from "@/scene/cues";
 import { LEADER_LAYER } from "./SceneLabels";
 import { caseSeeThrough, droneNow, HIDDEN_WHILE_APART, servoPoseOf, useScene } from "@/scene/sceneStore";
 import { HORN_TURN_RAD, JOINT, SERVO_GLB_URL, SERVO_ORIGIN, SERVO_PARTS, SERVO_POSE_MANIFEST, SERVO_ROTATION, SERVO_ROTATION_ORDER, arrowSweep, layoutServoParts, servoReadout, type EqStep } from "@/scene/servoArm";
@@ -48,6 +49,12 @@ function framingCorners(explode: number) {
   const s = useScene.getState();
   // Anatomy view: only the servo's parts, as they will be once settled.
   if (s.cameraView === "anatomy" && s.activeScene === "servo-arm") return cornersOf(layoutServoParts(settled(s.servoView)));
+  // A named camera shot (V1 stage director): only its parts, where they are now.
+  if (s.shot) {
+    const layout = MODELS[s.activeScene].layout(s, explode);
+    const picked = Object.fromEntries(s.shot.frame.filter((id) => layout[id]).map((id) => [id, layout[id]!]));
+    if (Object.keys(picked).length) return cornersOf(picked);
+  }
   return MODELS[s.activeScene].framing(s, explode).flatMap((l) => cornersOf(l));
 }
 
@@ -1275,7 +1282,8 @@ function CameraRig({ spatialMs, host }: { spatialMs: number; host: RefObject<HTM
     const moveTo = (fromDefault: boolean) => {
       if (!controls) return;
       const anatomy = useScene.getState().cameraView === "anatomy";
-      const d = anatomy ? anatomyDir : fromDefault ? defaultDirOf() : dir.copy(camera.position).sub(controls.target).normalize();
+      const shot = useScene.getState().shot;
+      const d = anatomy ? anatomyDir : shot && fromDefault ? dir.set(...SHOT_DIRS[shot.view]).normalize() : fromDefault ? defaultDirOf() : dir.copy(camera.position).sub(controls.target).normalize();
       const g = fitGoal(d, useScene.getState().exploded ? 1 : 0);
       // The free area this fit is for (a scene with refitOnGrow refits when it grows a lot).
       frame.fittedArea = frame.areaW * frame.areaH;
@@ -1306,6 +1314,8 @@ function CameraRig({ spatialMs, host }: { spatialMs: number; host: RefObject<HTM
     const refit = prev.fitKey !== fitKey && !keepsUserView();
     if (fromDefault || prev.exploded !== exploded || refit) moveTo(fromDefault);
     writeData(host, "cameraView", useScene.getState().cameraView);
+    // For tests: the named camera shot on stage ("" for the scene's own framing).
+    writeData(host, "shot", useScene.getState().shot?.id ?? "");
     return () => {
       refitCamera.current = null;
     };

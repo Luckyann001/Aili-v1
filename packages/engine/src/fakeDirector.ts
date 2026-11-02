@@ -55,6 +55,27 @@ export function fakeResponse(c: FakeCase, req: DirectorRequest): unknown {
     case "solver-failure":
       // Valid inputs: the failure is scripted in the solver (fakeSolvers), not in the request.
       return { ...r, calc_requests: [CALC] };
+    case "stage-cues":
+      // The stage director's cues on the drone (V1): a camera shot, an overlay and a labelled animation.
+      return {
+        ...r,
+        concepts: ["ctl.error"],
+        narration: [
+          { id: "n1", text: "This is the height sensor under the drone: it reads how high the drone is." },
+          { id: "n2", text: "The loop has three steps: measure, compare, correct. Watch the feedback loop go round." },
+        ],
+        actions: [
+          { type: "select_scene", scene: "fx-drone-altitude" },
+          { type: "camera_shot", shot: "height-sensor" },
+          { type: "show_overlay", overlay: "loop-steps" },
+          { type: "play_animation", animation: "feedback-loop" },
+        ],
+        calc_requests: [],
+        evidence: [],
+        prompt: { text: "Which step uses the height sensor?", chips: ["Measure", "Not sure"] },
+        assumptions: [],
+        limitations: [],
+      };
   }
 }
 

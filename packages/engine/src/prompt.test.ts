@@ -58,6 +58,9 @@ describe("assembly", () => {
     expect(lever.settings[0]).toEqual({ id: "weight_distance_m", unit: "m", min: 0.03, max: 0.3 });
     // No scene titles (Lucky's decision 2026-10-17): IDs, part names and settings only.
     for (const x of sl.scenes) expect(x.title, x.id).toBeUndefined();
+    // Animations, camera shots and overlays only for the scene on stage (Lucky, Nov 2 2026: prompt budget).
+    expect(lever.animations).toEqual(["slide-weight-out"]);
+    for (const x of sl.scenes.filter((x: { on_stage: boolean }) => !x.on_stage)) expect([x.animations, x.camera_shots, x.overlays], x.id).toEqual([undefined, undefined, undefined]);
     // The servo + arm's rated torque is the learner's to enter, so it is not offered to the model.
     const servo = sl.scenes.find((x: { id: string }) => x.id === "fx-servo-arm");
     expect(servo.settings.map((x: { id: string }) => x.id)).toEqual(["arm_length_m", "arm_mass_kg", "load_mass_kg", "load_distance_m"]);
@@ -325,5 +328,15 @@ describe("the drone's prompt (step 4 session 2)", () => {
     expect(drone.run).toBe(RUN_RULE);
     // The servo's typical prompt carries no run rule (its budget is unchanged).
     expect(JSON.parse(unescape(blockOf(assemble().input, "shortlist"))).scenes.every((s: { run?: string }) => s.run === undefined)).toBe(true);
+  });
+
+  it("with the drone on stage, its animations, camera shots and overlays are named, and it still fits", async () => {
+    const { fixtureRegistry } = await import("./__fixtures__/registry");
+    const sl = shortlist(fixtureRegistry().registry, { concepts: ["ctl.open-vs-closed-loop", "ctl.error", "ctl.proportional", "ctl.derivative", "ctl.integral", "ctl.steady-state-error", "ctl.overshoot"], level: "L2" });
+    const a = assembleProfessorPrompt({ template: TEMPLATE, shortlist: sl, request: { ...request("what does D do?"), active_scene: "fx-drone-altitude" } });
+    expect(a.dropped).toEqual([]);
+    expect(a.estimatedTokens).toBeLessThan(PROMPT_BUDGET_TOKENS);
+    const drone = JSON.parse(unescape(blockOf(a.input, "shortlist"))).scenes.find((s: { id: string }) => s.id === "fx-drone-altitude");
+    expect(drone).toMatchObject({ on_stage: true, animations: ["feedback-loop", "drone-explode", "drone-assemble"], camera_shots: ["whole-drone", "height-sensor", "rotor-and-motor"], overlays: ["loop-steps"] });
   });
 });

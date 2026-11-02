@@ -42,7 +42,8 @@
   "animations": [
     {
       "id": "bag-reach-out",
-      "description": "The arm reaches out from close in to full reach, holding the bag.", "motion": "illustrative",
+      "description": "The arm reaches out from close in to full reach, holding the bag.",
+      "motion": "illustrative",
       "sets": [
         {
           "param": "reach_m",

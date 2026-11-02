@@ -52,6 +52,16 @@ type Item = { id: string; kind: string; rank: number; keep: boolean; data: unkno
 export const RUN_RULE =
   'actions apply_preset (one of presets), then {"type":"run_simulation","by":"aili","start":"ground"} in the same turn; its numbers only via a calculation of its simulation';
 
+/**
+ * The named animations, camera shots and overlays of the scene on stage only (Lucky, Nov 2 2026: the
+ * prompt budget). Another scene's names reach the model once that scene is on stage.
+ */
+const stageNames = (s: Shortlist["scenes"][number]) => ({
+  ...(s.animations.length ? { animations: s.animations.map((a) => a.id) } : {}),
+  ...(s.camera_shots.length ? { camera_shots: s.camera_shots.map((c) => c.id) } : {}),
+  ...(s.overlays.length ? { overlays: s.overlays.map((o) => o.id) } : {}),
+});
+
 function compactItems(sl: Shortlist, activeScene: string | undefined): Item[] {
   const items: Item[] = [];
   const hasSafety = (x: object) => Array.isArray((x as { safety_notes?: unknown[] }).safety_notes) && (x as { safety_notes: unknown[] }).safety_notes.length > 0;
@@ -62,7 +72,7 @@ function compactItems(sl: Shortlist, activeScene: string | undefined): Item[] {
       rank: s.id === activeScene ? 100 : 30,
       keep: s.id === activeScene || hasSafety(s),
       // No title (Lucky's decision 2026-10-17, option 1): the ID and part names say what the scene is; titles stay in the UI.
-      data: { id: s.id, level: s.level, on_stage: s.id === activeScene, parts: s.parts.map((p) => ({ id: p.id, name: p.name })), settings: s.params.filter((p) => !p.learner_supplied).map((p) => ({ id: p.id, unit: p.unit, min: p.min, max: p.max })), animations: s.animations.map((a) => a.id), ...(s.presets.length ? { presets: s.presets.map((p) => p.id) } : {}), ...(s.solver && RUNNABLE_SOLVERS.has(s.solver.id) ? { run: RUN_RULE } : {}) },
+      data: { id: s.id, level: s.level, on_stage: s.id === activeScene, parts: s.parts.map((p) => ({ id: p.id, name: p.name })), settings: s.params.filter((p) => !p.learner_supplied).map((p) => ({ id: p.id, unit: p.unit, min: p.min, max: p.max })), ...(s.id === activeScene ? stageNames(s) : {}), ...(s.presets.length ? { presets: s.presets.map((p) => p.id) } : {}), ...(s.solver && RUNNABLE_SOLVERS.has(s.solver.id) ? { run: RUN_RULE } : {}) },
     });
   const usedSolvers = new Set(sl.simulations.map((s) => s.solver.id));
   // The learner's rating never reaches the model: no rated-torque inputs, no rating share (Lucky's decision 2026-10-15).

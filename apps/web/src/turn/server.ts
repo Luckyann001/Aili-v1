@@ -3,7 +3,7 @@ import { AiConfig, InterruptRequest, LevelQuestion, TurnRequest } from "@aili/sc
 import aiConfigJson from "../../../../config/ai.json";
 import levelQuestionJson from "../../../../content/level-question.json";
 import { FAKE_DIRECTOR } from "./flags";
-import { isLocalRequest, liveConceptsFor, LIVE_LEVEL, liveEnabled, liveTurnParts, loadTemplates, logCheck, recordedLiveRequested, recordingFor, summarizeAttempt } from "./live";
+import { DRONE_LIVE_CONCEPTS, isLocalRequest, liveConceptsFor, LIVE_LEVEL, liveEnabled, liveTurnParts, loadTemplates, logCheck, recordedLiveRequested, recordingFor, summarizeAttempt } from "./live";
 import { recordedLiveParts } from "aili-recorded-live";
 import { failureLine, logLiveTurn, type LoggedAttempt } from "./sessionLog";
 
@@ -109,7 +109,8 @@ export async function handleTurn(request: Request): Promise<Response> {
     ...(live ? {} : { solvers: fakeSolvers(req.case) }),
     router: live ? live.router : createFakeRouter(),
     state: start,
-    concepts: live ? liveConceptsFor(req.input.text, start.activeScene) : ["mech.torque.static"],
+    // The stage-cues case plays on the drone, whose scene teaches the control concepts.
+    concepts: live ? liveConceptsFor(req.input.text, start.activeScene) : req.case === "stage-cues" ? DRONE_LIVE_CONCEPTS : ["mech.torque.static"],
     level: live ? LIVE_LEVEL : "L2",
     startRev: req.state_rev - 1,
     ...(real

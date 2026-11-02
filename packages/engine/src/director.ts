@@ -421,6 +421,10 @@ function validateBound(raw: unknown, ctx: TurnContext): { response: DirectorResp
     if (a.type === "highlight_part" && !scene.parts.some((p) => p.id === a.part)) errors.push(`${at}.part: "${a.part}" is not a part of scene "${scene.id}"`);
     if (a.type === "play_animation" && !scene.animations.some((x) => x.id === a.animation))
       errors.push(`${at}.animation: "${a.animation}" is not an animation of scene "${scene.id}"`);
+    if (a.type === "camera_shot" && !scene.camera_shots.some((x) => x.id === a.shot))
+      errors.push(`${at}.shot: "${a.shot}" is not a camera shot of scene "${scene.id}" (shots: ${scene.camera_shots.map((x) => x.id).join(", ") || "none"})`);
+    if (a.type === "show_overlay" && !scene.overlays.some((x) => x.id === a.overlay))
+      errors.push(`${at}.overlay: "${a.overlay}" is not an overlay of scene "${scene.id}" (overlays: ${scene.overlays.map((x) => x.id).join(", ") || "none"})`);
     if (a.type === "apply_preset" && !scene.presets.some((p) => p.id === a.preset))
       errors.push(`${at}.preset: "${a.preset}" is not a preset of scene "${scene.id}" (presets: ${scene.presets.map((p) => p.id).join(", ") || "none"})`);
     if (a.type === "run_simulation") {

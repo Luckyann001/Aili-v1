@@ -10,7 +10,7 @@ import { prefersReducedMotion } from "@/scene/useDronePlayback";
 import { useScene, type Actor } from "@/scene/sceneStore";
 import { useVoice } from "@/voice/store";
 import type { CaptionPart } from "@/voice/machine";
-import { ANIMATIONS } from "@/scene/animations";
+import { cameraShot, playAnimation, showOverlay } from "@/scene/cues";
 import { changeScene } from "@/scene/handover";
 import { isServoParam, type EqStep, type ServoParams } from "@/scene/servoArm";
 import { actionsByLine, DROPPED_MESSAGE, initialTurnClient, turnClientReducer, type TurnClientAction, type TurnClientState } from "./client";
@@ -109,13 +109,16 @@ function applyAction(a: Extract<TurnEvent, { type: "action" }>["action"], live: 
       else if (s.activeScene === "drone-altitude") s.setDroneSetting(a.param, a.value);
       else console.warn(`[turn] the page has no setting "${a.param}" on this scene`);
       break;
-    case "play_animation": {
-      const play = ANIMATIONS[a.animation];
-      // Never a silent no-op: an animation the page cannot play is said in the console.
-      if (play) void play(() => useVoice.getState().rev === rev);
-      else console.warn(`[turn] the page has no animation "${a.animation}"`);
+    case "play_animation":
+      // Labelled simulated or illustrative while it moves; never a silent no-op (cues.ts).
+      void playAnimation(a.animation, () => useVoice.getState().rev === rev);
       break;
-    }
+    case "camera_shot":
+      cameraShot(a.shot);
+      break;
+    case "show_overlay":
+      showOverlay(a.overlay);
+      break;
     case "apply_preset":
       // The drone (the validator checked the preset is the scene's): the values are the manifest's.
       s.applyDronePreset(a.preset);

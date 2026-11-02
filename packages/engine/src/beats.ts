@@ -70,6 +70,12 @@ export function validateBeats(raw: unknown, ctx: BeatContext): { script: BeatScr
       if (a.type === "play_animation" && !scene.animations.some((x) => x.id === a.animation)) {
         errors.push(`${at}: animation "${a.animation}" is not in scene "${scene.id}"`);
       }
+      if (a.type === "camera_shot" && !scene.camera_shots.some((x) => x.id === a.shot)) {
+        errors.push(`${at}: camera shot "${a.shot}" is not in scene "${scene.id}"`);
+      }
+      if (a.type === "show_overlay" && !scene.overlays.some((x) => x.id === a.overlay)) {
+        errors.push(`${at}: overlay "${a.overlay}" is not in scene "${scene.id}"`);
+      }
       if (a.type === "set_parameter") {
         const p = scene.params.find((x) => x.id === a.param);
         if (!p) errors.push(`${at}: setting "${a.param}" is not in scene "${scene.id}"`);

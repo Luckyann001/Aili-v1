@@ -2,7 +2,7 @@ import { contentLabel, type LabelledItem } from "@aili/schemas/labels";
 import styles from "./ContentBadge.module.css";
 
 /** Prepared vs live vs AI-composed content must always be visibly labelled (CLAUDE.md, honesty rules). */
-export type ContentKind = "prepared" | "prepared-answer" | "live" | "illustrative" | "fixture" | "fixture-content" | "demo-reviewed" | "demo-unreviewed";
+export type ContentKind = "prepared" | "prepared-answer" | "live" | "illustrative" | "fixture" | "fixture-content" | "demo-reviewed" | "demo-unreviewed" | "simulated" | "illustrative-motion";
 
 const LABEL: Record<ContentKind, string> = {
   prepared: "Prepared",
@@ -15,6 +15,9 @@ const LABEL: Record<ContentKind, string> = {
   // The founder demo mode (npm run dev:demo): beside "Live AI", what the lesson content is.
   "demo-reviewed": "Founder-reviewed demo content",
   "demo-unreviewed": "Demo content, not reviewed",
+  // What is moving on stage (V1 stage director): every motion is one or the other.
+  simulated: "Simulated · from the solver",
+  "illustrative-motion": "Illustrative motion · not a simulation",
 };
 
 const DESCRIPTION: Record<ContentKind, string> = {
@@ -26,6 +29,8 @@ const DESCRIPTION: Record<ContentKind, string> = {
   "fixture-content": "Uses test-fixture content made for testing, not expert-reviewed library content.",
   "demo-reviewed": "Narration is live AI; the lesson content is prepared and reviewed by the founder, not an expert reviewer.",
   "demo-unreviewed": "Narration is live AI; the lesson content is prepared and not reviewed yet.",
+  simulated: "This motion is driven by Aili's tested solver: its numbers are calculated.",
+  "illustrative-motion": "A scripted animation to show the idea. It is not calculated and its motion is not a measurement.",
 };
 
 /**
@@ -58,6 +63,13 @@ function BadgeIcon({ kind }: { kind: ContentKind }) {
       </svg>
     );
   if (kind === "fixture" || kind === "fixture-content") return <FlaskIcon />;
+  // Simulated: a plotted curve (the solver's trace).
+  if (kind === "simulated")
+    return (
+      <svg {...p} fill="none">
+        <path d="M1.5 11.5c2-7 3.5-7 5 0s3-7 5.5-2" />
+      </svg>
+    );
   if (kind === "live")
     return (
       <svg {...p} fill="currentColor">

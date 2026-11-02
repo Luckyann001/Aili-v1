@@ -26,6 +26,7 @@ import { CaptionText } from "./CalcText";
 import { CommandBar, type ChipOffer } from "./CommandBar";
 import { EffortGauge } from "./scene/EffortGauge";
 import { DroneLoopSteps } from "./scene/DroneLoopSteps";
+import { MotionBadge } from "./scene/MotionBadge";
 import { CruiseOverlay } from "./scene/CruiseOverlay";
 import { ConsentDialog } from "./ConsentDialog";
 import { DemoControls, useDemoMode } from "./DemoControls";
@@ -291,6 +292,7 @@ export function LearnStage() {
               <Inspector onClosed={focusParts} />
               <EffortGauge />
               <DroneLoopSteps />
+              <MotionBadge />
               <CruiseOverlay />
               <ExplanationSpace />
             </>

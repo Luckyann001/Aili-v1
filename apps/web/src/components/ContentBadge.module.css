@@ -19,7 +19,8 @@
   border-color: var(--aili-accent);
 }
 
-.illustrative {
+.illustrative,
+.illustrative-motion {
   border-style: dashed;
 }
 
