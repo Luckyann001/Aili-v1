@@ -12,11 +12,22 @@ import { applyStageSetting, stageDefaults, type StageSettings } from "./stage";
 // - each beat's move fits its kind (behavior spec A3); framing beats ask no question;
 // - every choice list offers "Not sure", and feedback about it has its own wording;
 // - a preset exists in the scene on stage; a run needs a scene with a solver, and a run that starts at
-//   hover needs an I gain above zero in the settings at that point (the I term holds the weight).
+//   hover needs an I gain above zero in the settings at that point (the I term holds the weight);
+// - every stage action is tied to a sentence (V1 slice 2), and a cue word is a word of that sentence.
+//   The beat's own actions are only its choices and, on a beat that waits for the learner's Run, the
+//   setup before the run (nothing has been said yet then).
 
 /** Solvers that run over time, so a beat can press Run on them. The others are single calculations. */
 /** (The test-fixture copy runs the same code, for demo mode and the recorded live path.) */
 export const RUNNABLE_SOLVERS: ReadonlySet<string> = new Set(["solver.pid-altitude-1d", "solver.fx-pid-altitude-1d"]);
+
+/** Where `word` starts in `text` as a whole word, ignoring case; -1 if absent (the page's cue scheduler matches the same way). */
+export function cueIndexOf(text: string, word: string): number {
+  const escaped = word.trim().replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  if (!escaped) return -1;
+  const m = new RegExp(`(^|[^\\p{L}\\p{N}])(${escaped})(?![\\p{L}\\p{N}])`, "iu").exec(text);
+  return m ? m.index + m[1]!.length : -1;
+}
 
 export interface BeatContext {
   scenes: SceneManifest[];
@@ -46,7 +57,17 @@ export function validateBeats(raw: unknown, ctx: BeatContext): { script: BeatScr
       errors.push(`${at}: move "${beat.move}" does not fit a ${beat.kind} beat (allowed: ${MOVES_FOR_KIND[beat.kind].join(", ")})`);
     }
 
-    for (const a of beat.actions) {
+    const waitsForRun = beat.actions.some((a) => a.type === "run_simulation" && a.by === "learner");
+    for (const a of beat.actions)
+      if (a.type !== "show_choices" && !waitsForRun) errors.push(`${at}: ${a.type} belongs to the sentence it goes with (narration actions); only choices, and the setup before a learner's Run, sit on the beat`);
+    for (const n of beat.narration)
+      for (const a of n.actions) {
+        if (a.type === "show_choices" || (a.type === "run_simulation" && a.by === "learner")) errors.push(`${at} ${n.id}: ${a.type === "show_choices" ? "choices" : "a learner's Run"} belong to the beat, not to a sentence`);
+        if ("cue_word" in a && a.cue_word && cueIndexOf(n.text, a.cue_word) < 0) errors.push(`${at} ${n.id}: cue word "${a.cue_word}" is not a word of this sentence`);
+      }
+    const ordered = [...beat.actions, ...beat.narration.flatMap((n) => n.actions)];
+
+    for (const a of ordered) {
       if (a.type === "select_scene") {
         scene = byId.get(a.scene);
         if (!scene) errors.push(`${at}: unknown scene "${a.scene}"`);

@@ -1370,6 +1370,9 @@ function StageProbe({ host }: { host: RefObject<HTMLDivElement | null> }) {
   const bag = useScene((s) => s.bagReach_m);
   const drone = useScene((s) => s.drone);
   useEffect(() => writeData(host, "stage", JSON.stringify({ scene, settings: settingsOf(scene, { servo, leverDistance_m: lever, bagReach_m: bag, drone }) })), [host, scene, servo, lever, bag, drone]);
+  // For tests: the part picked or highlighted ("" for none), so a cue's timing can be checked.
+  const selected = useScene((s) => s.selectedId);
+  useEffect(() => writeData(host, "selected", selected ?? ""), [host, selected]);
   return null;
 }
 

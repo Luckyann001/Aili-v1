@@ -14,7 +14,11 @@ import {
 } from "./recognition";
 import { PREPARED_CHIPS, PREPARED_REPLY, THINKING_MS } from "./script";
 import { cancelSpeech, speakSegment } from "./speech";
+import type { Progress } from "./cueScheduler";
 import { useVoice } from "./store";
+
+/** Runs as a line starts (its stage actions); returns the line's cue progress, if it has cues for later words. */
+export type LineHook = (seq: number) => Progress | void;
 
 export const UNSUPPORTED_TEXT = "Voice input isn't available in this browser. Type your question in the box below.";
 
@@ -66,7 +70,7 @@ export function useVoiceController(opts: {
       lines: readonly string[],
       chips: string[] | undefined,
       onDone?: () => void,
-      meta?: { source: Caption["source"]; parts?: Array<CaptionPart[] | undefined>; onLine?: (seq: number) => void },
+      meta?: { source?: Caption["source"]; parts?: Array<CaptionPart[] | undefined>; onLine?: LineHook },
     ) => {
     const lang = recognitionLang();
     const step = (seq: number) => {
@@ -79,10 +83,11 @@ export function useVoiceController(opts: {
       }
       // The line's stage actions go first, so the visual is there as its caption and speech start
       // (M4 slice 1). Voice on or captions only: the same step, so both behave the same.
-      meta?.onLine?.(seq);
+      // A line's cued actions wait for their words (the cue scheduler hears the voice's progress).
+      const onProgress = meta?.onLine?.(seq) ?? undefined;
       if (useVoice.getState().rev !== rev) return;
       s.dispatch({ type: "speak", rev, seq, text: lines[seq]!, source: meta?.source, parts: meta?.parts?.[seq] });
-      cancelSegment.current = speakSegment(lines[seq]!, { muted: getMuted(), lang, onDone: () => step(seq + 1) });
+      cancelSegment.current = speakSegment(lines[seq]!, { muted: getMuted(), lang, onDone: () => step(seq + 1), onProgress });
     };
     step(0);
     },
@@ -97,13 +102,13 @@ export function useVoiceController(opts: {
    * under; `onDone` fires only if nothing interrupted it.
    */
   const say = useCallback(
-    (lines: readonly string[], onDone: () => void, opts: { chips?: string[]; source?: "prepared" | "answer" } = {}) => {
+    (lines: readonly string[], onDone: () => void, opts: { chips?: string[]; source?: "prepared" | "answer"; onLine?: LineHook } = {}) => {
       const s = useVoice.getState();
       s.setHint(null);
       s.dispatch({ type: "submit" });
       stopEverything();
       const rev = useVoice.getState().rev;
-      playLines(rev, lines, opts.chips, onDone, opts.source ? { source: opts.source } : undefined);
+      playLines(rev, lines, opts.chips, onDone, { ...(opts.source ? { source: opts.source } : {}), ...(opts.onLine ? { onLine: opts.onLine } : {}) });
       return rev;
     },
     [playLines, stopEverything],
@@ -129,7 +134,7 @@ export function useVoiceController(opts: {
       lines: ReadonlyArray<{ text: string; parts?: CaptionPart[] }>,
       chips?: string[],
       source: "fixture" | "live" = "fixture",
-      hooks: { onLine?: (seq: number) => void; onDone?: () => void } = {},
+      hooks: { onLine?: LineHook; onDone?: () => void } = {},
     ) => playLines(rev, lines.map((l) => l.text), chips, hooks.onDone, { source, parts: lines.map((l) => l.parts), onLine: hooks.onLine }),
     [playLines],
   );

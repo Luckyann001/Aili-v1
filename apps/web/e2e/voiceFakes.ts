@@ -10,6 +10,8 @@ export interface FakeOptions {
   recError?: string;
   listenMs?: number;
   speakMs?: number;
+  /** Send a "word" boundary event for each word, spread over speakMs (as Chrome's voices do). */
+  wordEvents?: boolean;
   consent?: { choice: "voice" | "text"; mode: "on-device" | "online" };
 }
 
@@ -84,10 +86,15 @@ export async function installVoiceFakes(page: Page, opts: FakeOptions = {}) {
     let current: { onend: (() => void) | null } | null = null;
     let timer: ReturnType<typeof setTimeout> | undefined;
     const synth = {
-      speak(u: { text: string; onend: (() => void) | null }) {
+      speak(u: { text: string; onend: (() => void) | null; onboundary?: ((e: { name: string; charIndex: number }) => void) | null }) {
         log.spoken.push(u.text);
         current = u;
-        timer = setTimeout(() => u.onend?.(), o.speakMs ?? 300);
+        const ms = o.speakMs ?? 300;
+        timer = setTimeout(() => u.onend?.(), ms);
+        if (o.wordEvents) {
+          const starts = [...u.text.matchAll(/\S+/g)].map((m) => m.index);
+          starts.forEach((charIndex, i) => setTimeout(() => current === u && u.onboundary?.({ name: "word", charIndex }), (i / starts.length) * ms));
+        }
       },
       cancel() {
         log.cancels++;

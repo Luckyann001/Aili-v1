@@ -1,6 +1,6 @@
 import { Action, DirectorResponse, type BoundedInput, type LevelQuestion, type SceneManifest } from "@aili/schemas";
 import type { Shortlist } from "./capabilities";
-import { RUNNABLE_SOLVERS } from "./beats";
+import { cueIndexOf, RUNNABLE_SOLVERS } from "./beats";
 import { checkNarration } from "./narration";
 import { findPhrases, WARN_PHRASES } from "./pedagogy";
 
@@ -393,6 +393,8 @@ function validateBound(raw: unknown, ctx: TurnContext): { response: DirectorResp
   const segmentIds = new Set(r.narration.map((n) => n.id));
   r.actions.forEach((a, i) => {
     if (!segmentIds.has(a.at)) errors.push(`actions[${i}]: an action belongs to the narration segment that explains it; "${a.at}" is not a segment of this answer`);
+    else if ("cue_word" in a && a.cue_word && cueIndexOf(r.narration.find((n) => n.id === a.at)!.text, a.cue_word) < 0)
+      errors.push(`actions[${i}].cue_word: "${a.cue_word}" is not a word of segment "${a.at}"; use a word that segment says, or leave cue_word out`);
   });
 
   // Narration that refers to a highlight needs one on stage by then (Lucky's decisions 2026-10-14).

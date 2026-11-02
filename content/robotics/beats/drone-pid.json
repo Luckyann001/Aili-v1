@@ -10,7 +10,37 @@
       "narration": [
         {
           "id": "hook-1",
-          "text": "This drone has no pilot."
+          "text": "This drone has no pilot.",
+          "actions": [
+            {
+              "type": "select_scene",
+              "scene": "drone-altitude"
+            },
+            {
+              "type": "apply_preset",
+              "preset": "pid"
+            },
+            {
+              "type": "set_parameter",
+              "param": "wind_force_n",
+              "value": 4
+            },
+            {
+              "type": "set_parameter",
+              "param": "wind_start_s",
+              "value": 1
+            },
+            {
+              "type": "set_parameter",
+              "param": "wind_duration_s",
+              "value": 1
+            },
+            {
+              "type": "run_simulation",
+              "by": "aili",
+              "start": "hover"
+            }
+          ]
         },
         {
           "id": "hook-2",
@@ -24,36 +54,6 @@
           "id": "hook-4",
           "text": "In this lesson you'll build that decision yourself."
         }
-      ],
-      "actions": [
-        {
-          "type": "select_scene",
-          "scene": "drone-altitude"
-        },
-        {
-          "type": "apply_preset",
-          "preset": "pid"
-        },
-        {
-          "type": "set_parameter",
-          "param": "wind_force_n",
-          "value": 4
-        },
-        {
-          "type": "set_parameter",
-          "param": "wind_start_s",
-          "value": 1
-        },
-        {
-          "type": "set_parameter",
-          "param": "wind_duration_s",
-          "value": 1
-        },
-        {
-          "type": "run_simulation",
-          "by": "aili",
-          "start": "hover"
-        }
       ]
     },
     {
@@ -66,15 +66,17 @@
       "narration": [
         {
           "id": "hook-probe-1",
-          "text": "Suppose the drone is below its target. What should it do?"
+          "text": "Suppose the drone is below its target. What should it do?",
+          "actions": [
+            {
+              "type": "set_parameter",
+              "param": "wind_force_n",
+              "value": 0
+            }
+          ]
         }
       ],
       "actions": [
-        {
-          "type": "set_parameter",
-          "param": "wind_force_n",
-          "value": 0
-        },
         {
           "type": "show_choices",
           "choices": [
@@ -137,7 +139,18 @@
       "narration": [
         {
           "id": "loop-1",
-          "text": "Measure: the height sensor under the body reads how high the drone is."
+          "text": "Measure: the height sensor under the body reads how high the drone is.",
+          "actions": [
+            {
+              "type": "highlight_part",
+              "part": "sensor-altitude",
+              "cue_word": "sensor"
+            },
+            {
+              "type": "play_animation",
+              "animation": "feedback-loop"
+            }
+          ]
         },
         {
           "id": "loop-2",
@@ -150,16 +163,6 @@
         {
           "id": "loop-4",
           "text": "Every controller in this lesson only ever looks at that gap. The question is how to turn a gap into thrust."
-        }
-      ],
-      "actions": [
-        {
-          "type": "highlight_part",
-          "part": "sensor-altitude"
-        },
-        {
-          "type": "play_animation",
-          "animation": "feedback-loop"
         }
       ],
       "explanation": {
@@ -181,7 +184,13 @@
       "narration": [
         {
           "id": "p-predict-1",
-          "text": "Here's the simplest rule: push harder the bigger the gap. That's P, for proportional."
+          "text": "Here's the simplest rule: push harder the bigger the gap. That's P, for proportional.",
+          "actions": [
+            {
+              "type": "apply_preset",
+              "preset": "p-only"
+            }
+          ]
         },
         {
           "id": "p-predict-2",
@@ -189,10 +198,6 @@
         }
       ],
       "actions": [
-        {
-          "type": "apply_preset",
-          "preset": "p-only"
-        },
         {
           "type": "show_choices",
           "choices": [
@@ -303,11 +308,24 @@
       "narration": [
         {
           "id": "p-analogy-1",
-          "text": "Think of cruise control on a hill."
+          "text": "Think of cruise control on a hill.",
+          "actions": [
+            {
+              "type": "select_scene",
+              "scene": "cruise-control-hill"
+            }
+          ]
         },
         {
           "id": "p-analogy-2",
-          "text": "The hill pulls the car back, the way gravity pulls the drone down."
+          "text": "The hill pulls the car back, the way gravity pulls the drone down.",
+          "actions": [
+            {
+              "type": "play_animation",
+              "animation": "car-p-then-i",
+              "cue_word": "hill"
+            }
+          ]
         },
         {
           "id": "p-analogy-3",
@@ -316,16 +334,6 @@
         {
           "id": "p-analogy-4",
           "text": "A driver who notices the car has been slow for a while keeps pressing a little more, and closes the gap. That's I, which you'll try on the drone soon."
-        }
-      ],
-      "actions": [
-        {
-          "type": "select_scene",
-          "scene": "cruise-control-hill"
-        },
-        {
-          "type": "play_animation",
-          "animation": "car-p-then-i"
         }
       ]
     },
@@ -339,7 +347,14 @@
       "narration": [
         {
           "id": "p-analogy-map-1",
-          "text": "Now the car becomes the drone: the set speed is the target height, the hill is gravity, and the accelerator is the thrust."
+          "text": "Now the car becomes the drone: the set speed is the target height, the hill is gravity, and the accelerator is the thrust.",
+          "actions": [
+            {
+              "type": "play_animation",
+              "animation": "dissolve-to-drone",
+              "cue_word": "drone"
+            }
+          ]
         },
         {
           "id": "p-analogy-map-2",
@@ -352,12 +367,6 @@
         {
           "id": "p-analogy-map-4",
           "text": "And a driver sees the hill coming; a basic PID only reacts to the gap it already has."
-        }
-      ],
-      "actions": [
-        {
-          "type": "play_animation",
-          "animation": "dissolve-to-drone"
         }
       ]
     },
@@ -479,7 +488,13 @@
       "narration": [
         {
           "id": "d-probe-1",
-          "text": "Let's fix the bounce first."
+          "text": "Let's fix the bounce first.",
+          "actions": [
+            {
+              "type": "apply_preset",
+              "preset": "p-only"
+            }
+          ]
         },
         {
           "id": "d-probe-2",
@@ -487,10 +502,6 @@
         }
       ],
       "actions": [
-        {
-          "type": "apply_preset",
-          "preset": "p-only"
-        },
         {
           "type": "show_choices",
           "choices": [
@@ -700,17 +711,18 @@
         },
         {
           "id": "i-result-2",
-          "text": "Look at the bars at rest: P and D are back to nothing, and the I bar alone holds up the weight."
+          "text": "Look at the bars at rest: P and D are back to nothing, and the I bar alone holds up the weight.",
+          "actions": [
+            {
+              "type": "highlight_part",
+              "part": "body",
+              "cue_word": "holds"
+            }
+          ]
         },
         {
           "id": "i-result-3",
           "text": "Now the memory is doing the holding, so the gap can be zero."
-        }
-      ],
-      "actions": [
-        {
-          "type": "highlight_part",
-          "part": "body"
         }
       ]
     },
@@ -769,7 +781,24 @@
       "narration": [
         {
           "id": "heavy-predict-1",
-          "text": "We bolt on a camera, so the drone is heavier."
+          "text": "We bolt on a camera, so the drone is heavier.",
+          "actions": [
+            {
+              "type": "apply_preset",
+              "preset": "p-d"
+            },
+            {
+              "type": "set_parameter",
+              "param": "payload_kg",
+              "value": 0.5,
+              "cue_word": "camera"
+            },
+            {
+              "type": "highlight_part",
+              "part": "payload-camera",
+              "cue_word": "camera"
+            }
+          ]
         },
         {
           "id": "heavy-predict-2",
@@ -777,19 +806,6 @@
         }
       ],
       "actions": [
-        {
-          "type": "apply_preset",
-          "preset": "p-d"
-        },
-        {
-          "type": "set_parameter",
-          "param": "payload_kg",
-          "value": 0.5
-        },
-        {
-          "type": "highlight_part",
-          "part": "payload-camera"
-        },
         {
           "type": "show_choices",
           "choices": [
@@ -866,15 +882,17 @@
       "narration": [
         {
           "id": "wind-check-1",
-          "text": "A steady wind pushes down. Which term brings the drone back to exactly the target?"
+          "text": "A steady wind pushes down. Which term brings the drone back to exactly the target?",
+          "actions": [
+            {
+              "type": "set_parameter",
+              "param": "payload_kg",
+              "value": 0
+            }
+          ]
         }
       ],
       "actions": [
-        {
-          "type": "set_parameter",
-          "param": "payload_kg",
-          "value": 0
-        },
         {
           "type": "show_choices",
           "choices": [
@@ -915,37 +933,37 @@
       "narration": [
         {
           "id": "wind-reveal-1",
-          "text": "Watch: the wind starts and pushes the drone down."
+          "text": "Watch: the wind starts and pushes the drone down.",
+          "actions": [
+            {
+              "type": "apply_preset",
+              "preset": "pid"
+            },
+            {
+              "type": "set_parameter",
+              "param": "wind_force_n",
+              "value": 2
+            },
+            {
+              "type": "set_parameter",
+              "param": "wind_start_s",
+              "value": 1
+            },
+            {
+              "type": "set_parameter",
+              "param": "wind_duration_s",
+              "value": 14
+            },
+            {
+              "type": "run_simulation",
+              "by": "aili",
+              "start": "hover"
+            }
+          ]
         },
         {
           "id": "wind-reveal-2",
           "text": "I keeps adding while the drone is low, until it holds the weight and the wind together, with no gap left."
-        }
-      ],
-      "actions": [
-        {
-          "type": "apply_preset",
-          "preset": "pid"
-        },
-        {
-          "type": "set_parameter",
-          "param": "wind_force_n",
-          "value": 2
-        },
-        {
-          "type": "set_parameter",
-          "param": "wind_start_s",
-          "value": 1
-        },
-        {
-          "type": "set_parameter",
-          "param": "wind_duration_s",
-          "value": 14
-        },
-        {
-          "type": "run_simulation",
-          "by": "aili",
-          "start": "hover"
         }
       ]
     },
@@ -956,15 +974,17 @@
       "narration": [
         {
           "id": "teach-back-1",
-          "text": "Tell me in one sentence each what P, I and D do. Say it to yourself, then compare."
+          "text": "Tell me in one sentence each what P, I and D do. Say it to yourself, then compare.",
+          "actions": [
+            {
+              "type": "set_parameter",
+              "param": "wind_force_n",
+              "value": 0
+            }
+          ]
         }
       ],
       "actions": [
-        {
-          "type": "set_parameter",
-          "param": "wind_force_n",
-          "value": 0
-        },
         {
           "type": "show_choices",
           "choices": [

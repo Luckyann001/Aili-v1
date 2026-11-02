@@ -138,15 +138,23 @@ describe("beats: the beginner lever script", () => {
   };
 
   it("rejects unknown scenes, parts, settings and animations", () => {
-    expect(broken((s) => (s.beats[0].actions[0].scene = "no-such-scene"))).toMatch(/unknown scene "no-such-scene"/);
-    expect(broken((s) => (s.beats[0].actions[2].part = "arm"))).toMatch(/part "arm" is not in scene "lever-analogy"/);
-    expect(broken((s) => (s.beats[0].actions[1].param = "arm_length_m"))).toMatch(/setting "arm_length_m" is not in scene/);
-    expect(broken((s) => (s.beats[4].actions[0].animation = "explode"))).toMatch(/animation "explode" is not in scene "lever-analogy"/);
+    expect(broken((s) => (s.beats[0].narration[0].actions[0].scene = "no-such-scene"))).toMatch(/unknown scene "no-such-scene"/);
+    expect(broken((s) => (s.beats[0].narration[1].actions[0].part = "arm"))).toMatch(/part "arm" is not in scene "lever-analogy"/);
+    expect(broken((s) => (s.beats[0].narration[0].actions[1].param = "arm_length_m"))).toMatch(/setting "arm_length_m" is not in scene/);
+    expect(broken((s) => (s.beats[4].narration[0].actions[0].animation = "explode"))).toMatch(/animation "explode" is not in scene "lever-analogy"/);
+  });
+
+  it("ties every stage action to a sentence (V1 slice 2): not on the beat, cue words from that sentence, choices on the beat", () => {
+    expect(broken((s) => s.beats[1].actions = s.beats[1].narration[0].actions)).toMatch(/beat intuition: highlight_part belongs to the sentence it goes with/);
+    expect(broken((s) => (s.beats[1].narration[0].actions[0].cue_word = "hinges"))).toMatch(/beat intuition intuition-1: cue word "hinges" is not a word of this sentence/);
+    expect(broken((s) => (s.beats[1].narration[0].actions[0].cue_word = "two words"))).toMatch(/one word, no spaces/);
+    expect(broken((s) => s.beats[2].narration[0].actions.push(s.beats[2].actions[0]))).toMatch(/choices belong to the beat, not to a sentence/);
+    expect(broken(() => {})).toBe("");
   });
 
   it("rejects values out of bounds and actions before a scene is chosen", () => {
-    expect(broken((s) => (s.beats[0].actions[1].value = 2))).toMatch(/weight_distance_m = 2 is outside 0.03–0.3 m/);
-    expect(broken((s) => s.beats[0].actions.shift())).toMatch(/before any select_scene/);
+    expect(broken((s) => (s.beats[0].narration[0].actions[1].value = 2))).toMatch(/weight_distance_m = 2 is outside 0.03–0.3 m/);
+    expect(broken((s) => s.beats[0].narration[0].actions.shift())).toMatch(/before any select_scene/);
   });
 
   it("rejects hard-coded numbers in narration, feedback and the explanation panel", () => {
@@ -185,7 +193,7 @@ describe("beats: moves and Not sure", () => {
   });
 
   it("every choice list offers Not sure, and feedback has wording for it", () => {
-    expect(broken((s) => s.beats[2].actions[1].choices.pop())).toMatch(/choices must include "not-sure"/);
+    expect(broken((s) => s.beats[2].actions[0].choices.pop())).toMatch(/choices must include "not-sure"/);
     expect(broken((s) => delete s.beats[4].feedback.unsure)).toMatch(/feedback needs "unsure" wording/);
   });
 });

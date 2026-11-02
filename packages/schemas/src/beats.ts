@@ -7,15 +7,22 @@ import { KebabId } from "./scene";
 
 const ChoiceId = KebabId;
 
+/**
+ * The word of its sentence an action waits for (V1 stage director, slice 2): it happens as that word is
+ * spoken, or when the sentence ends if the voice never gets there. Without it, as the sentence starts.
+ */
+export const CueWord = z.string().min(1).max(40).regex(/^[\p{L}\p{N}'’-]+$/u, "one word, no spaces");
+const cue = { cue_word: CueWord.optional() };
+
 const STAGE_ACTIONS = [
-  z.object({ type: z.literal("select_scene"), scene: KebabId }).strict(),
-  z.object({ type: z.literal("highlight_part"), part: KebabId }).strict(),
-  z.object({ type: z.literal("set_parameter"), param: z.string().min(1), value: z.number() }).strict(),
-  z.object({ type: z.literal("play_animation"), animation: KebabId }).strict(),
+  z.object({ type: z.literal("select_scene"), scene: KebabId, ...cue }).strict(),
+  z.object({ type: z.literal("highlight_part"), part: KebabId, ...cue }).strict(),
+  z.object({ type: z.literal("set_parameter"), param: z.string().min(1), value: z.number(), ...cue }).strict(),
+  z.object({ type: z.literal("play_animation"), animation: KebabId, ...cue }).strict(),
   /** A named camera shot from the scene's manifest (V1 stage director): never a free camera position. */
-  z.object({ type: z.literal("camera_shot"), shot: KebabId }).strict(),
+  z.object({ type: z.literal("camera_shot"), shot: KebabId, ...cue }).strict(),
   /** A named overlay from the scene's manifest; overlays clear when the scene changes. */
-  z.object({ type: z.literal("show_overlay"), overlay: KebabId }).strict(),
+  z.object({ type: z.literal("show_overlay"), overlay: KebabId, ...cue }).strict(),
   z
     .object({
       type: z.literal("show_choices"),
@@ -26,13 +33,13 @@ const STAGE_ACTIONS = [
 
 /** The drone altitude scene's actions (Oct 21 2026): a preset by ID (its values are the manifest's), and a run. */
 const DRONE_ACTIONS = [
-  z.object({ type: z.literal("apply_preset"), preset: KebabId }).strict(),
+  z.object({ type: z.literal("apply_preset"), preset: KebabId, ...cue }).strict(),
   /**
    * Run the scene's simulation. "learner": the lesson waits for the learner's Run press. "hover": start
    * at the target with the I term already holding the weight (needs Ki > 0), else at rest on the ground.
    * A live turn may only run it itself, from the ground (the validator checks).
    */
-  z.object({ type: z.literal("run_simulation"), by: z.enum(["learner", "aili"]), start: z.enum(["ground", "hover"]).default("ground") }).strict(),
+  z.object({ type: z.literal("run_simulation"), by: z.enum(["learner", "aili"]), start: z.enum(["ground", "hover"]).default("ground"), ...cue }).strict(),
 ] as const;
 
 /** The actions a live turn (the director) may send (the drone's since step 4 session 2, 23 Oct 2026). */
@@ -44,6 +51,13 @@ export const Action = DirectorAction;
 export type Action = z.infer<typeof Action>;
 
 export const Narration = z.object({ id: KebabId, text: z.string().min(1) }).strict();
+
+/**
+ * A prepared sentence and the stage actions tied to it (V1 slice 2): they happen as it starts, or on
+ * their cue word. The beat's own actions are only its choices and, on a beat that waits for the
+ * learner's Run, the setup before it (nothing has been said yet then).
+ */
+export const BeatLine = Narration.extend({ actions: z.array(Action).default([]) }).strict();
 
 /** Every choice list offers this, so nobody has to guess. */
 export const NOT_SURE = "not-sure";
@@ -91,7 +105,7 @@ export const Beat = z
     move: Move,
     /** The concepts the beat is about; an explain beat must name at least one. */
     concepts: z.array(ConceptId).default([]),
-    narration: z.array(Narration).min(1),
+    narration: z.array(BeatLine).min(1),
     actions: z.array(Action).default([]),
     feedback: Feedback.optional(),
     explanation: Explanation.optional(),

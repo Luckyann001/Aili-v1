@@ -38,6 +38,33 @@ test.describe("stage director cues", () => {
     expect(await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]).analyze().then((r) => r.violations.map((v) => v.id))).toEqual([]);
   });
 
+  test("a prepared cue waits for its word: the weight is highlighted as 'weight' is spoken, not as the sentence starts", async ({ page }, info) => {
+    test.skip(info.project.name !== "desktop", "timing, once");
+    await installVoiceFakes(page, { speakMs: 3000, wordEvents: true });
+    await page.goto("/learn?lesson=lever");
+    await expect(page.locator('[data-viewer="ready"]')).toBeVisible({ timeout: 20000 });
+    // A timeline in the page: when each line starts, and when the highlight changes.
+    await page.evaluate(() => {
+      const w = window as unknown as { __cues: Array<{ t: number; line?: string; selected?: string }>; speechSynthesis: { speak: (u: { text: string }) => void } };
+      w.__cues = [];
+      const speak = w.speechSynthesis.speak.bind(w.speechSynthesis);
+      w.speechSynthesis.speak = (u) => {
+        w.__cues.push({ t: performance.now(), line: u.text });
+        speak(u);
+      };
+      const host = document.querySelector("[data-viewer]")!;
+      new MutationObserver(() => w.__cues.push({ t: performance.now(), selected: (host as HTMLElement).dataset.selected })).observe(host, { attributeFilter: ["data-selected"] });
+    });
+    await page.getByRole("group", { name: "Lesson" }).getByRole("button").click();
+    await expect(page.locator("[data-viewer]")).toHaveAttribute("data-selected", "weight", { timeout: 30000 });
+    const log = await page.evaluate(() => (window as unknown as { __cues: Array<{ t: number; line?: string; selected?: string }> }).__cues);
+    const line = log.find((e) => e.line?.startsWith("Which is harder to hold out"))!;
+    const lit = log.find((e) => e.selected === "weight" && e.t >= line.t)!;
+    // "weight" is the 8th of 16 words: about 1.3 s into a 3 s line; never at its start, always before its end.
+    expect(lit.t - line.t).toBeGreaterThan(900);
+    expect(lit.t - line.t).toBeLessThan(2900);
+  });
+
   test("a drone run is labelled simulated while it flies", async ({ page }) => {
     await openDemo(page);
     await page.getByRole("button", { name: /^Run( again)?$/ }).first().click();

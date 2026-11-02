@@ -84,6 +84,13 @@ describe("rule: every ID is in this turn's shortlist", () => {
     expect(errs({ actions: [{ type: "highlight_part", part: "weight" }] }, { shortlist: SL })).toContain(`actions[0].type: "highlight_part" needs a shortlisted scene on stage (select one first)`);
   });
 
+  it("a cue word must be a word of its own segment (V1 slice 2)", () => {
+    const n = good().narration;
+    const at = (word: string) => ({ narration: n, actions: [{ type: "highlight_part", part: "weight", at: n[1]!.id, cue_word: word }] });
+    expect(errs(at("payload")).join()).not.toMatch(/cue_word/);
+    expect(errs(at("hinge"))).toContain(`actions[0].cue_word: "hinge" is not a word of segment "${n[1]!.id}"; use a word that segment says, or leave cue_word out`);
+  });
+
   it("camera shots and overlays must be named in the manifest of the scene on stage (V1 stage director)", () => {
     const drone = { shortlist: shortlist(loaded.registry, { concepts: ["ctl.proportional"], level: "L2" }), activeScene: "fx-drone-altitude" };
     const e = errs({ actions: [{ type: "camera_shot", shot: "height-sensor" }, { type: "show_overlay", overlay: "loop-steps" }, { type: "camera_shot", shot: "close-up" }, { type: "show_overlay", overlay: "gap-bracket" }] }, drone);

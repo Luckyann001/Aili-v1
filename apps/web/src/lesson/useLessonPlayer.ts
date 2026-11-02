@@ -10,6 +10,8 @@ import { runPlaceholders } from "@/scene/droneRun";
 import { useScene } from "@/scene/sceneStore";
 import { prefersReducedMotion } from "@/scene/useDronePlayback";
 import { useVoice } from "@/voice/store";
+import { cueIndex, scheduleCues } from "@/voice/cueScheduler";
+import type { LineHook } from "@/voice/useVoiceController";
 import { feedbackText, fill, type BeatDef } from "./runner";
 import { useLesson } from "./store";
 
@@ -61,7 +63,7 @@ export const RESULT_HOLD_MS = 2500;
 
 
 interface Voice {
-  say: (lines: readonly string[], onDone: () => void) => number;
+  say: (lines: readonly string[], onDone: () => void, opts?: { onLine?: LineHook }) => number;
 }
 
 /**
@@ -78,10 +80,10 @@ export function useLessonPlayer(voice: Voice) {
   /** True while the lesson itself is starting speech, so its own revision bump isn't read as a stop. */
   const saying = useRef(false);
   const sayOwn = useCallback(
-    (lines: readonly string[], onDone: () => void) => {
+    (lines: readonly string[], onDone: () => void, onLine?: LineHook) => {
       saying.current = true;
       try {
-        voiceRev.current = voice.say(lines, onDone);
+        voiceRev.current = voice.say(lines, onDone, onLine ? { onLine } : {});
       } finally {
         saying.current = false;
       }
@@ -93,9 +95,9 @@ export function useLessonPlayer(voice: Voice) {
 
   // Slide the weight to the far end (shared with live turns: scene/animations.ts).
   const applyActions = useCallback(
-    (beat: BeatDef, r: number): Promise<void> => {
+    (actions: readonly Action[], r: number): Promise<void> => {
       const work: Promise<void>[] = [];
-      for (const a of beat.actions ?? []) {
+      for (const a of actions) {
         if (!current(r)) break; // stale: the lesson was stopped or moved on
         const scene = useScene.getState();
         switch (a.type) {
@@ -167,14 +169,28 @@ export function useLessonPlayer(voice: Voice) {
         const text = feedbackText(beat.feedback, lesson.answers[beat.feedback.about]);
         if (text) lines.push(text);
       }
-      const actions = applyActions(beat, r);
+      // The beat's own actions first (choices are shown by the runner after the narration), then each
+      // sentence's as it starts, or on its cue word; anything still waiting fires as the sentence ends.
+      const work: Promise<void>[] = [applyActions((beat.actions ?? []).filter((a) => a.type !== "show_choices"), r)];
+      const onLine: LineHook = (seq) => {
+        const own = beat.narration[seq]?.actions ?? [];
+        if (!own.length || !current(r)) return;
+        work.push(applyActions(own.filter((a) => !a.cue_word), r));
+        const cued = own.filter((a) => a.cue_word);
+        if (!cued.length) return;
+        return scheduleCues(cued.map((a) => ({ at: Math.max(0, cueIndex(lines[seq]!, a.cue_word!)), fire: () => void work.push(applyActions([a], r)) })));
+      };
       let spoken = false;
-      sayOwn(lines, () => {
-        spoken = true;
-        void actions.then(() => {
-          if (spoken && current(r)) useLesson.getState().dispatch({ type: "beatEnded", rev: r, beatIndex });
-        });
-      });
+      sayOwn(
+        lines,
+        () => {
+          spoken = true;
+          void Promise.all(work).then(() => {
+            if (spoken && current(r)) useLesson.getState().dispatch({ type: "beatEnded", rev: r, beatIndex });
+          });
+        },
+        onLine,
+      );
     };
     // A beat whose words need the learner's run: set the stage, wait for Run and the run's end, then speak.
     if (learnerRun(beat)) {
@@ -183,7 +199,7 @@ export function useLessonPlayer(voice: Voice) {
       const kept = useLesson.getState().runBaseline;
       const before = kept && kept.beatIndex === beatIndex ? kept.seq : (useScene.getState().droneRun?.seq ?? 0);
       useLesson.getState().setRunBaseline({ beatIndex, seq: before });
-      void applyActions({ ...beat, actions: (beat.actions ?? []).filter((a: Action) => a.type !== "run_simulation") }, r);
+      void applyActions((beat.actions ?? []).filter((a: Action) => a.type !== "run_simulation" && a.type !== "show_choices"), r);
       useLesson.getState().setAwaitingRun(true);
       useVoice.getState().setHint({ text: PRESS_RUN, kind: "info" });
       void runFinished(before, r).then((ok) => {

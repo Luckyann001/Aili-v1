@@ -30,7 +30,7 @@ describe("loading the drone lesson", () => {
     process.env.NEXT_PUBLIC_AILI_INCLUDE_DRAFTS = "1";
     const r = loadLesson("drone-pid");
     expect("errors" in r ? r.errors : []).toEqual([]);
-    if ("beats" in r) expect(r.beats[0]!.actions?.some((a) => a.type === "run_simulation")).toBe(true);
+    if ("beats" in r) expect(r.beats[0]!.narration[0]!.actions?.some((a) => a.type === "run_simulation")).toBe(true);
   });
 
   it("without drafts (production), it does not load: the drone scene is a draft", () => {

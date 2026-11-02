@@ -11,6 +11,8 @@ import { useScene, type Actor } from "@/scene/sceneStore";
 import { useVoice } from "@/voice/store";
 import type { CaptionPart } from "@/voice/machine";
 import { cameraShot, playAnimation, showOverlay } from "@/scene/cues";
+import { cueIndex, scheduleCues } from "@/voice/cueScheduler";
+import type { LineHook } from "@/voice/useVoiceController";
 import { changeScene } from "@/scene/handover";
 import { isServoParam, type EqStep, type ServoParams } from "@/scene/servoArm";
 import { actionsByLine, DROPPED_MESSAGE, initialTurnClient, turnClientReducer, type TurnClientAction, type TurnClientState } from "./client";
@@ -139,7 +141,7 @@ interface Voice {
     lines: ReadonlyArray<{ text: string; parts?: CaptionPart[] }>,
     chips?: string[],
     source?: "fixture" | "live",
-    hooks?: { onLine?: (seq: number) => void; onDone?: () => void },
+    hooks?: { onLine?: LineHook; onDone?: () => void },
   ) => void;
   settle: (rev: number) => void;
 }
@@ -253,7 +255,12 @@ export function useDemoTurn(voice: Voice, live = false, keepText?: (text: string
                 // Numbers about the scene from the stage's settings: the "last turn's settings" note goes.
                 if (after.stageNumbers) useStageContent.getState().stageNumbersTurn();
               }
-              for (const a of byLine[seq] ?? []) applyAction(a, live, rev);
+              // As the line starts, or on its cue word (V1 slice 2); anything still waiting fires as it ends.
+              const own = byLine[seq] ?? [];
+              const word = (a: (typeof own)[number]) => ("cue_word" in a ? a.cue_word : undefined);
+              for (const a of own) if (!word(a)) applyAction(a, live, rev);
+              const cued = own.filter((a) => word(a));
+              if (cued.length) return scheduleCues(cued.map((a) => ({ at: Math.max(0, cueIndex(lines[seq]!.text, word(a)!)), fire: () => applyAction(a, live, rev) })));
             },
             onDone: () => {
               if (playing.current?.rev === rev) playing.current = null;

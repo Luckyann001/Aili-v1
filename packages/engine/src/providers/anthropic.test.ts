@@ -96,7 +96,7 @@ describe("structured-output schema for Anthropic", () => {
     expect(items.anyOf).toBeUndefined();
     expect(items.properties.type!.enum).toEqual(["select_scene", "highlight_part", "set_parameter", "play_animation", "camera_shot", "show_overlay", "show_choices", "apply_preset", "run_simulation"]);
     expect(items.required).toEqual(["type"]);
-    expect(Object.keys(items.properties).sort()).toEqual(["animation", "by", "choices", "overlay", "param", "part", "preset", "scene", "shot", "start", "type", "value"]);
+    expect(Object.keys(items.properties).sort()).toEqual(["animation", "by", "choices", "cue_word", "overlay", "param", "part", "preset", "scene", "shot", "start", "type", "value"]);
   });
 
   it("sends calc inputs as { name, value } pairs and turns them back into the map", () => {

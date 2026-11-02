@@ -20,8 +20,9 @@ export interface FeedbackDef {
 export interface BeatDef {
   id: string;
   kind: "framing" | "explain" | "probe" | "commit" | "reveal" | "link" | "check";
-  narration: Array<{ id: string; text: string }>;
-  /** May be absent in raw JSON (the schema defaults it to []); treat absent as none. */
+  /** Each sentence with the stage actions tied to it (V1 slice 2): as it starts, or on their cue word. */
+  narration: Array<{ id: string; text: string; actions?: Array<{ type: string; cue_word?: string; [k: string]: unknown }> }>;
+  /** The beat's own: its choices, and the setup before a learner's Run. May be absent in raw JSON (the schema defaults it to []); treat absent as none. */
   actions?: Array<{ type: string; [k: string]: unknown }>;
   feedback?: FeedbackDef;
   explanation?: { title: string; body: string; assumptions: string[]; limits: string[] };

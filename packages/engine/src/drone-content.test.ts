@@ -111,15 +111,15 @@ describe("drone content: the beat script", () => {
   };
 
   it("refuses an unknown preset", () => {
-    expect(broken((s) => (s.beats[0].actions[1] = { type: "apply_preset", preset: "max-everything" }))).toMatch(/preset "max-everything" is not in scene "drone-altitude"/);
+    expect(broken((s) => (s.beats[0].narration[0].actions[1] = { type: "apply_preset", preset: "max-everything" }))).toMatch(/preset "max-everything" is not in scene "drone-altitude"/);
   });
 
   it("refuses a run from hover when the I gain is zero at that point", () => {
-    expect(broken((s) => (s.beats[0].actions[1] = { type: "apply_preset", preset: "p-d" }))).toMatch(/starts at hover needs ki_n_per_m_s above 0/);
+    expect(broken((s) => (s.beats[0].narration[0].actions[1] = { type: "apply_preset", preset: "p-d" }))).toMatch(/starts at hover needs ki_n_per_m_s above 0/);
   });
 
   it("refuses a run on a scene with no simulation", () => {
-    expect(broken((s) => (s.beats[0].actions = [{ type: "select_scene", scene: "lever-analogy" }, { type: "run_simulation", by: "aili" }]))).toMatch(/has no simulation to run/);
+    expect(broken((s) => (s.beats[0].narration[0].actions = [{ type: "select_scene", scene: "lever-analogy" }, { type: "run_simulation", by: "aili" }]))).toMatch(/has no simulation to run/);
   });
 
   it("the live director may send the drone's actions since step 4 session 2 (its rules are in sessions-drone.test.ts)", () => {

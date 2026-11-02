@@ -10,26 +10,29 @@
       "narration": [
         {
           "id": "framing-1",
-          "text": "Here is a ruler held out at one end, with a weight resting on it."
+          "text": "Here is a ruler held out at one end, with a weight resting on it.",
+          "actions": [
+            {
+              "type": "select_scene",
+              "scene": "lever-analogy"
+            },
+            {
+              "type": "set_parameter",
+              "param": "weight_distance_m",
+              "value": 0.05
+            }
+          ]
         },
         {
           "id": "framing-2",
-          "text": "Your hand is the grip on the left. The weight can slide along the ruler."
-        }
-      ],
-      "actions": [
-        {
-          "type": "select_scene",
-          "scene": "lever-analogy"
-        },
-        {
-          "type": "set_parameter",
-          "param": "weight_distance_m",
-          "value": 0.05
-        },
-        {
-          "type": "highlight_part",
-          "part": "hand"
+          "text": "Your hand is the grip on the left. The weight can slide along the ruler.",
+          "actions": [
+            {
+              "type": "highlight_part",
+              "part": "hand",
+              "cue_word": "hand"
+            }
+          ]
         }
       ]
     },
@@ -43,7 +46,14 @@
       "narration": [
         {
           "id": "intuition-1",
-          "text": "The weight tries to turn the ruler around your hand."
+          "text": "The weight tries to turn the ruler around your hand.",
+          "actions": [
+            {
+              "type": "highlight_part",
+              "part": "ruler",
+              "cue_word": "ruler"
+            }
+          ]
         },
         {
           "id": "intuition-2",
@@ -52,12 +62,6 @@
         {
           "id": "intuition-3",
           "text": "To keep the ruler level, your hand twists back just as hard."
-        }
-      ],
-      "actions": [
-        {
-          "type": "highlight_part",
-          "part": "ruler"
         }
       ]
     },
@@ -71,14 +75,17 @@
       "narration": [
         {
           "id": "probe-1",
-          "text": "Which is harder to hold out: the weight close to you, or far from you?"
+          "text": "Which is harder to hold out: the weight close to you, or far from you?",
+          "actions": [
+            {
+              "type": "highlight_part",
+              "part": "weight",
+              "cue_word": "weight"
+            }
+          ]
         }
       ],
       "actions": [
-        {
-          "type": "highlight_part",
-          "part": "weight"
-        },
         {
           "type": "show_choices",
           "choices": [
@@ -116,7 +123,14 @@
       "narration": [
         {
           "id": "reveal-1",
-          "text": "Watch the effort gauge as the weight slides away from your hand."
+          "text": "Watch the effort gauge as the weight slides away from your hand.",
+          "actions": [
+            {
+              "type": "play_animation",
+              "animation": "slide-weight-out",
+              "cue_word": "slides"
+            }
+          ]
         },
         {
           "id": "reveal-2",
@@ -125,12 +139,6 @@
         {
           "id": "reveal-3",
           "text": "At the far end it takes about {{effort_far_vs_near}} times the effort of the near position."
-        }
-      ],
-      "actions": [
-        {
-          "type": "play_animation",
-          "animation": "slide-weight-out"
         }
       ],
       "feedback": {
@@ -160,25 +168,28 @@
       "narration": [
         {
           "id": "link-1",
-          "text": "A robot arm works the same way."
+          "text": "A robot arm works the same way.",
+          "actions": [
+            {
+              "type": "select_scene",
+              "scene": "base-joint-arm"
+            }
+          ]
         },
         {
           "id": "link-2",
-          "text": "The servo is your hand, the arm is the ruler, and the end weight is the weight."
+          "text": "The servo is your hand, the arm is the ruler, and the end weight is the weight.",
+          "actions": [
+            {
+              "type": "highlight_part",
+              "part": "arm",
+              "cue_word": "arm"
+            }
+          ]
         },
         {
           "id": "link-3",
           "text": "Where the comparison breaks down: a servo does not tire like a hand; its limit comes from its motor and gears."
-        }
-      ],
-      "actions": [
-        {
-          "type": "select_scene",
-          "scene": "base-joint-arm"
-        },
-        {
-          "type": "highlight_part",
-          "part": "arm"
         }
       ],
       "explanation": {
@@ -199,14 +210,17 @@
       "narration": [
         {
           "id": "check-1",
-          "text": "If the end weight moved closer to the servo, would holding the arm level get harder or easier for the servo?"
+          "text": "If the end weight moved closer to the servo, would holding the arm level get harder or easier for the servo?",
+          "actions": [
+            {
+              "type": "highlight_part",
+              "part": "end-weight",
+              "cue_word": "end"
+            }
+          ]
         }
       ],
       "actions": [
-        {
-          "type": "highlight_part",
-          "part": "end-weight"
-        },
         {
           "type": "show_choices",
           "choices": [
