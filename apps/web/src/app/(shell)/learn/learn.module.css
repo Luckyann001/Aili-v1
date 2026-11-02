@@ -2063,16 +2063,12 @@
 /* Beat 1's feedback loop steps on the drone's stage: top centre of the safe area, small; the current
    step has the word "Now" and a heavier border (never colour alone). */
 .loopSteps {
-  position: absolute;
-  z-index: 3;
-  top: var(--aili-space-2);
-  left: 50%;
-  transform: translateX(-50%);
+  align-self: center;
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
   gap: var(--aili-space-1);
-  max-width: calc(100% - 2 * var(--aili-space-3));
+  max-width: 100%;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -2094,6 +2090,19 @@
 
 .loopWhat {
   color: var(--aili-text-muted);
+}
+
+/* Narrow screens: the step names only, on one row, so the list does not cover the drone (the words for
+   each step are in the captions). */
+@media (max-width: 599px) {
+  .loopWhat {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
 }
 
 /* The cruise-control analogy's speedometer: the bar against a Copper set-speed mark (never colour alone:
@@ -2146,12 +2155,28 @@
   font-weight: 400;
 }
 
-/* What is moving on stage, labelled (V1 stage director): bottom left of the safe area, clear of the
-   loop steps (top) and the explanation space (right). */
-.motionBadge {
+/* Notes at the top of the safe area, stacked so they never overlap: what is moving (labelled, V1 stage
+   director) on the left, then the drone's loop steps, centred. The bottom is left to the gauges, the
+   cruise speedometer and the drone's strip on narrow screens (they covered the label there). */
+.stageNotes {
   position: absolute;
   z-index: 3;
+  top: var(--aili-space-2);
   left: var(--aili-space-2);
-  bottom: var(--aili-space-2);
+  right: var(--aili-space-2);
+  display: flex;
+  flex-direction: column;
+  gap: var(--aili-space-1);
   pointer-events: none;
+}
+
+.motionBadge {
+  align-self: flex-start;
+}
+
+/* From 1,100 px the explanation space is a column at the right: the notes stay clear of it. */
+@media (min-width: 1100px) {
+  .stageNotes[data-column] {
+    right: calc(min(340px, 100% - 16px) + 2 * var(--aili-space-2));
+  }
 }

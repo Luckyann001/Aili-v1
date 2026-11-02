@@ -223,7 +223,7 @@
   ],
   "camera_shots": [
     { "id": "whole-drone", "description": "The whole drone and its rotors, from above at an angle.", "frame": ["body", "rotor-1", "rotor-2", "rotor-3", "rotor-4"], "view": "three-quarter" },
-    { "id": "height-sensor", "description": "Close on the height sensor under the body, from the side.", "frame": ["sensor-altitude", "body"], "view": "side" },
+    { "id": "height-sensor", "description": "The drone from the front, close enough to see the height sensor under its body.", "frame": ["sensor-altitude", "body", "rotor-1", "rotor-2", "rotor-3", "rotor-4"], "view": "front" },
     { "id": "rotor-and-motor", "description": "Close on one arm: its motor and rotor.", "frame": ["arm-1", "motor-1", "rotor-1"], "view": "three-quarter" }
   ],
   "overlays": [

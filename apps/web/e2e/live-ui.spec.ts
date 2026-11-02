@@ -188,7 +188,9 @@ test.describe("live mode (demo mode A), browser side, mocked server", () => {
     expect(seconds).toBeLessThan(0.01); // the reduced-motion tokens
     await box(page, "What do you want to learn?").fill("teach me robotics");
     await page.keyboard.press("Enter");
-    await expect(welcome(page)).toHaveCount(0, { timeout: 200 });
+    // "At once" is the zero transition above; here, wait for the state (a 200 ms deadline was flaky on a
+    // busy tablet run, when the send itself took longer than that).
+    await expect(welcome(page)).toHaveCount(0);
   });
 
   // Screenshots for Lucky (git-ignored folder apps/web/screenshots/live-opening): desktop and phone

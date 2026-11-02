@@ -875,7 +875,9 @@ const defaultDirOf = () => {
 const anatomyDir = new Vector3(-0.72, 0.4, 0.57).normalize();
 // 0.8 of the limiting side as fitted; perspective and the centring leave about 0.7 on screen.
 const ANATOMY_FILL = 0.8;
-const marginFor = () => (useScene.getState().cameraView === "anatomy" ? 1 / ANATOMY_FILL : MARGIN);
+/** A named shot frames its parts with room around them (they fill about two thirds of the free area), so a close-up keeps its context. */
+const SHOT_MARGIN = 1.6;
+const marginFor = () => (useScene.getState().cameraView === "anatomy" ? 1 / ANATOMY_FILL : useScene.getState().shot ? SHOT_MARGIN : MARGIN);
 /** Last known screen shape, kept by Framing. */
 /**
  * `userMoved`: the learner orbited or zoomed. On a scene that reframes itself (refitOnGrow, the drone),

@@ -291,8 +291,10 @@ export function LearnStage() {
               {viewer === "ready" && <EquationLabels labels={labelEls} />}
               <Inspector onClosed={focusParts} />
               <EffortGauge />
-              <DroneLoopSteps />
-              <MotionBadge />
+              <div className={styles.stageNotes} data-column={activeScene === "drone-altitude" || activeScene === "servo-arm" ? "" : undefined}>
+                <MotionBadge />
+                <DroneLoopSteps />
+              </div>
               <CruiseOverlay />
               <ExplanationSpace />
             </>

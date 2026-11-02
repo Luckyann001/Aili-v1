@@ -22,7 +22,7 @@ describe("stage director cues on the page", () => {
   it("a camera shot is looked up on the scene on stage and moves the camera; a new scene or Reset view clears it", () => {
     const token = useScene.getState().cameraToken;
     expect(cameraShot("height-sensor")).toBe(true);
-    expect(useScene.getState().shot).toEqual({ id: "height-sensor", frame: ["sensor-altitude", "body"], view: "side" });
+    expect(useScene.getState().shot).toEqual({ id: "height-sensor", frame: ["sensor-altitude", "body", "rotor-1", "rotor-2", "rotor-3", "rotor-4"], view: "front" });
     expect(useScene.getState().cameraToken).toBe(token + 1);
     useScene.getState().resetView();
     expect(useScene.getState().shot).toBeNull();
