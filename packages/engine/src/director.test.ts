@@ -84,6 +84,12 @@ describe("rule: every ID is in this turn's shortlist", () => {
     expect(errs({ actions: [{ type: "highlight_part", part: "weight" }] }, { shortlist: SL })).toContain(`actions[0].type: "highlight_part" needs a shortlisted scene on stage (select one first)`);
   });
 
+  it("a dissolve needs the scene on stage to map its parts to the next (V1 slice 5)", () => {
+    expect(errs({ actions: [{ type: "select_scene", scene: "fx-servo-arm", transition: "dissolve" }] })).toContain(`actions[0].transition: a dissolve needs the scene on stage to map its parts to "fx-servo-arm" (a handover with parts); use a cut`);
+    const bag = errs({ actions: [{ type: "select_scene", scene: "fx-servo-arm", transition: "dissolve" }] }, { shortlist: SL, activeScene: "fx-bag-hold" });
+    expect(bag.filter((e) => e.includes("transition"))).toEqual([]);
+  });
+
   it("return_scene needs an earlier scene, and puts it back on stage (V1 slice 4)", () => {
     expect(errs({ actions: [{ type: "return_scene" }] })).toContain(`actions[0].type: there is no earlier scene to return to (use select_scene)`);
     // Back to the lever from the servo: its parts are on stage again.

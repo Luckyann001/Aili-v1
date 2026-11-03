@@ -101,6 +101,23 @@ test.describe("stage director cues", () => {
     await expect.poll(async () => Number(await host(page).getAttribute("data-drone-t")), { timeout: 5000 }).toBeGreaterThan(0.5);
   });
 
+  test("a dissolve with mapping: the ruler fades into the robot arm, and the mapping between their parts shows", async ({ page }, info) => {
+    test.skip(info.project.name === "tablet", "desktop and phone");
+    await installVoiceFakes(page, { speakMs: 40 });
+    await page.goto("/learn?lesson=lever");
+    await expect(page.locator('[data-viewer="ready"]')).toBeVisible({ timeout: 20000 });
+    await page.getByRole("group", { name: "Lesson" }).getByRole("button").click();
+    const replies = page.getByRole("group", { name: "Suggested replies" });
+    await replies.getByRole("button", { name: "Far from you" }).click({ timeout: 20000 });
+    const mapping = page.getByRole("region", { name: "How the two pictures map" });
+    await expect(mapping).toContainText("Hand (grip)", { timeout: 30000 });
+    await expect(mapping).toContainText("Servo body");
+    await expect(mapping).toContainText("End weight");
+    await expect.poll(async () => JSON.parse((await host(page).getAttribute("data-stage"))!).scene).toBe("base-joint-arm");
+    await expect(page.locator("[data-safe-area]")).not.toHaveAttribute("data-dissolve", /./, { timeout: 5000 }); // the fade has finished
+    expect(await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]).analyze().then((r) => r.violations.map((v) => v.id))).toEqual([]);
+  });
+
   test("a drone run is labelled simulated while it flies", async ({ page }) => {
     await openDemo(page);
     await page.getByRole("button", { name: /^Run( again)?$/ }).first().click();

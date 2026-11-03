@@ -18,6 +18,16 @@
   "animations": [
     { "id": "slide-weight-out", "description": "The weight slides from near the hand to the far end.", "motion": "illustrative" }
   ],
+  "handover": [
+    {
+      "to": "base-joint-arm",
+      "parts": [
+        { "from": "hand", "to": "servo" },
+        { "from": "ruler", "to": "arm" },
+        { "from": "weight", "to": "end-weight" }
+      ]
+    }
+  ],
   "solver": {
     "id": "solver.lever-relative-effort",
     "constants": { "lever_length_m": 0.3, "lever_mass_kg": 0.05, "weight_mass_kg": 0.2 }

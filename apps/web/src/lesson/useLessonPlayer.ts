@@ -5,7 +5,7 @@ import { relativeEffort } from "@aili/solvers";
 import { LEVER_LENGTH_M } from "@/scene/layout";
 import { LEVER_SOLVER } from "@/scene/manifests";
 import type { SceneId } from "@/scene/models";
-import { cameraShot, playAnimation, showOverlay } from "@/scene/cues";
+import { cameraShot, dissolveTo, playAnimation, showOverlay } from "@/scene/cues";
 import { runPlaceholders } from "@/scene/droneRun";
 import { useScene, type SceneState } from "@/scene/sceneStore";
 import { lessonClock } from "@/scene/stageClock";
@@ -102,67 +102,76 @@ export function useLessonPlayer(voice: Voice) {
 
   // Slide the weight to the far end (shared with live turns: scene/animations.ts).
   const applyActions = useCallback(
-    (actions: readonly Action[], r: number): Promise<void> => {
-      const work: Promise<void>[] = [];
-      for (const a of actions) {
-        if (!current(r)) break; // stale: the lesson was stopped or moved on
-        // Once per beat: a Continue after a pause replays its sentence, not what that sentence already did.
-        if (fired.current.has(a)) continue;
-        fired.current.add(a);
-        const scene = useScene.getState();
-        switch (a.type) {
-          case "select_scene":
-            scene.setScene(a.scene as SceneId);
-            break;
-          case "set_parameter":
-            if (a.param === "weight_distance_m") scene.setLeverDistance(a.value as number);
-            else if (scene.activeScene === "drone-altitude") scene.setDroneSetting(a.param as string, a.value as number);
-            else scene.setParam(a.param as never, a.value as number);
-            break;
-          case "apply_preset":
-            scene.applyDronePreset(a.preset as string);
-            break;
-          case "run_simulation":
-            // Aili's run plays while she speaks; a learner's run is waited for before the beat speaks.
-            if (a.by === "aili") {
-              const before = scene.droneRun?.seq ?? 0;
-              scene.startDroneRun("run", { snap: prefersReducedMotion(), start: (a.start as "ground" | "hover" | undefined) ?? "ground" });
-              work.push(runFinished(before, r).then(() => undefined));
-            }
-            break;
-          case "highlight_part":
-            scene.highlight(a.part as string);
-            break;
-          case "play_animation":
-            if (a.animation === "slide-weight-out") {
-              useLesson.getState().setGauge(true);
-              useLesson.getState().setRevealDone(false);
-              work.push(
-                playAnimation("slide-weight-out", () => current(r), lessonClock)
-                  .then(() => {
-                    if (current(r)) useLesson.getState().setRevealDone(true);
-                  })
-                  // Keep the result visible before moving on, even if the narration finished first.
-                  .then(() => new Promise<void>((done) => setTimeout(done, RESULT_HOLD_MS))),
-              );
-            } else {
-              // Any other animation the stage knows (the drone's feedback loop), as a live turn plays it.
-              work.push(playAnimation(a.animation as string, () => current(r), lessonClock));
-            }
-            break;
-          case "camera_shot":
-            cameraShot(a.shot as string);
-            break;
-          case "return_scene":
-            scene.returnScene();
-            break;
-          case "show_overlay":
-            showOverlay(a.overlay as string);
-            break;
-          // show_choices is handled by the runner once the narration ends.
+    (all: readonly Action[], r: number): Promise<void> => {
+      const apply = (actions: readonly Action[]): Promise<void> => {
+        const work: Promise<void>[] = [];
+        for (const [i, a] of actions.entries()) {
+          if (!current(r)) break; // stale: the lesson was stopped or moved on
+          // Once per beat: a Continue after a pause replays its sentence, not what that sentence already did.
+          if (fired.current.has(a)) continue;
+          fired.current.add(a);
+          const scene = useScene.getState();
+          switch (a.type) {
+            case "select_scene":
+              if (a.transition === "dissolve" && scene.activeScene !== a.scene) {
+                // A dissolve: the rest of these actions wait until the new scene is up (V1 slice 5).
+                const rest = actions.slice(i + 1);
+                work.push(dissolveTo(() => useScene.getState().setScene(a.scene as SceneId), scene.activeScene, a.scene as SceneId, lessonClock).then(() => (current(r) ? apply(rest) : undefined)));
+                return Promise.all(work).then(() => undefined);
+              }
+              scene.setScene(a.scene as SceneId);
+              break;
+            case "set_parameter":
+              if (a.param === "weight_distance_m") scene.setLeverDistance(a.value as number);
+              else if (scene.activeScene === "drone-altitude") scene.setDroneSetting(a.param as string, a.value as number);
+              else scene.setParam(a.param as never, a.value as number);
+              break;
+            case "apply_preset":
+              scene.applyDronePreset(a.preset as string);
+              break;
+            case "run_simulation":
+              // Aili's run plays while she speaks; a learner's run is waited for before the beat speaks.
+              if (a.by === "aili") {
+                const before = scene.droneRun?.seq ?? 0;
+                scene.startDroneRun("run", { snap: prefersReducedMotion(), start: (a.start as "ground" | "hover" | undefined) ?? "ground" });
+                work.push(runFinished(before, r).then(() => undefined));
+              }
+              break;
+            case "highlight_part":
+              scene.highlight(a.part as string);
+              break;
+            case "play_animation":
+              if (a.animation === "slide-weight-out") {
+                useLesson.getState().setGauge(true);
+                useLesson.getState().setRevealDone(false);
+                work.push(
+                  playAnimation("slide-weight-out", () => current(r), lessonClock)
+                    .then(() => {
+                      if (current(r)) useLesson.getState().setRevealDone(true);
+                    })
+                    // Keep the result visible before moving on, even if the narration finished first.
+                    .then(() => new Promise<void>((done) => setTimeout(done, RESULT_HOLD_MS))),
+                );
+              } else {
+                // Any other animation the stage knows (the drone's feedback loop), as a live turn plays it.
+                work.push(playAnimation(a.animation as string, () => current(r), lessonClock));
+              }
+              break;
+            case "camera_shot":
+              cameraShot(a.shot as string);
+              break;
+            case "return_scene":
+              scene.returnScene();
+              break;
+            case "show_overlay":
+              showOverlay(a.overlay as string);
+              break;
+            // show_choices is handled by the runner once the narration ends.
+          }
         }
-      }
-      return Promise.all(work).then(() => undefined);
+        return Promise.all(work).then(() => undefined);
+      };
+      return apply(all);
     },
     [current],
   );

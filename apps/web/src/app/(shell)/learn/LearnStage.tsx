@@ -27,6 +27,7 @@ import { CommandBar, type ChipOffer } from "./CommandBar";
 import { EffortGauge } from "./scene/EffortGauge";
 import { DroneLoopSteps } from "./scene/DroneLoopSteps";
 import { MotionBadge } from "./scene/MotionBadge";
+import { SceneMapping } from "./scene/SceneMapping";
 import { CruiseOverlay } from "./scene/CruiseOverlay";
 import { ConsentDialog } from "./ConsentDialog";
 import { DemoControls, useDemoMode } from "./DemoControls";
@@ -93,6 +94,7 @@ export function LearnStage() {
   const resetView = useScene((s) => s.resetView);
   const exploded = useScene((s) => s.exploded);
   const activeScene = useScene((s) => s.activeScene);
+  const dissolve = useScene((s) => s.dissolve);
   // Founder demo mode: a live turn's published fixture scene shows without the drafts flag.
   const demoLabels = useDemoLabels();
   const demoNote = useDemoNote();
@@ -278,7 +280,7 @@ export function LearnStage() {
 
 
         {/* Safe area: the model is framed here and labels never leave it (so they can't cover controls). */}
-        <div ref={safeArea} className={styles.scene} data-safe-area="">
+        <div ref={safeArea} className={styles.scene} data-safe-area="" data-dissolve={dissolve ?? undefined}>
           {!hydrated ? null : !shown ? (
             // Production without the dev flag: draft scenes are hidden, and we say so plainly.
             <p className={styles.sceneLoading}>No expert-reviewed scene is available yet.</p>
@@ -293,6 +295,7 @@ export function LearnStage() {
               <EffortGauge />
               <div className={styles.stageNotes} data-column={activeScene === "drone-altitude" || activeScene === "servo-arm" ? "" : undefined}>
                 <MotionBadge />
+                <SceneMapping />
                 <DroneLoopSteps />
               </div>
               <CruiseOverlay />

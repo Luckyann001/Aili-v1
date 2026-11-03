@@ -15,7 +15,11 @@ export const CueWord = z.string().min(1).max(40).regex(/^[\p{L}\p{N}'’-]+$/u, 
 const cue = { cue_word: CueWord.optional() };
 
 const STAGE_ACTIONS = [
-  z.object({ type: z.literal("select_scene"), scene: KebabId, ...cue }).strict(),
+  /**
+   * "dissolve" (V1 slice 5): the stage fades from one scene into the next with the mapping between their
+   * parts shown; only where the scene on stage has a handover to it that maps parts. Default: a cut.
+   */
+  z.object({ type: z.literal("select_scene"), scene: KebabId, transition: z.enum(["cut", "dissolve"]).optional(), ...cue }).strict(),
   z.object({ type: z.literal("highlight_part"), part: KebabId, ...cue }).strict(),
   z.object({ type: z.literal("set_parameter"), param: z.string().min(1), value: z.number(), ...cue }).strict(),
   z.object({ type: z.literal("play_animation"), animation: KebabId, ...cue }).strict(),

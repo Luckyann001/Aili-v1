@@ -58,9 +58,9 @@ describe("assembly", () => {
     expect(lever.settings[0]).toEqual({ id: "weight_distance_m", unit: "m", min: 0.03, max: 0.3 });
     // No scene titles (Lucky's decision 2026-10-17): IDs, part names and settings only.
     for (const x of sl.scenes) expect(x.title, x.id).toBeUndefined();
-    // Animations, camera shots and overlays only for the scene on stage (Lucky, Nov 2 2026: prompt budget).
+    // Every scene's animations, camera shots and overlays, so a turn that moves can animate the new scene (V1 slice 5).
     expect(lever.animations).toEqual(["slide-weight-out"]);
-    for (const x of sl.scenes.filter((x: { on_stage: boolean }) => !x.on_stage)) expect([x.animations, x.camera_shots, x.overlays], x.id).toEqual([undefined, undefined, undefined]);
+    expect(sl.scenes.find((x: { id: string }) => x.id === "fx-servo-arm").animations).toContain("servo-explode");
     // The servo + arm's rated torque is the learner's to enter, so it is not offered to the model.
     const servo = sl.scenes.find((x: { id: string }) => x.id === "fx-servo-arm");
     expect(servo.settings.map((x: { id: string }) => x.id)).toEqual(["arm_length_m", "arm_mass_kg", "load_mass_kg", "load_distance_m"]);
@@ -136,8 +136,8 @@ describe("token budget (estimated: characters ÷ 3.5; no provider tokenizer offl
     const full = assemble({ shortlist: worst(), budgetTokens: Number.MAX_SAFE_INTEGER });
     const a = assemble({ shortlist: worst() });
     console.info(`[slice 3 measure] worst-case shortlist: ${full.estimatedTokens} estimated tokens before dropping; ${a.estimatedTokens} after dropping ${a.dropped.length} items`);
-    expect(PROMPT_BUDGET_TOKENS).toBe(5000); // so a real tokenizer counting ~20% more stays under 6,000
-    expect(PROMPT_BUDGET_TOKENS * 1.2).toBeLessThanOrEqual(6000);
+    expect(PROMPT_BUDGET_TOKENS).toBe(6000); // raised from 5,000 in V1 slice 5 (every scene's names), as Lucky allowed
+    expect(PROMPT_BUDGET_TOKENS * 1.2).toBeLessThanOrEqual(7200); // a real tokenizer's ~20% more: about 7,200 at most (was 6,000)
     expect(full.estimatedTokens).toBeGreaterThan(PROMPT_BUDGET_TOKENS);
     expect(a.overBudget).toBe(false);
     expect(a.estimatedTokens).toBeLessThanOrEqual(PROMPT_BUDGET_TOKENS);

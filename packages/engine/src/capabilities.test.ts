@@ -345,7 +345,8 @@ describe("content/robotics/test-fixtures", () => {
       for (const k of ["id", "review_status", "test_fixture", ...extra]) delete c[k];
       return c;
     };
-    expect(strip(readJson("test-fixtures/scene.fx-lever.json"), ["level"])).toEqual(strip(readJson("scenes/lever-analogy.json"), ["level"]));
+    // The lever's handover maps its parts to the robot arm (a dissolve, V1 slice 5); the fixtures have no arm scene to hand over to.
+    expect(strip(readJson("test-fixtures/scene.fx-lever.json"), ["level"])).toEqual(strip(readJson("scenes/lever-analogy.json"), ["level", "handover"]));
     expect(strip(readJson("test-fixtures/solver.fx-torque.json"))).toEqual(strip(readJson("capabilities/solver.static-torque-single-link.json")));
     expect(strip(readJson("test-fixtures/sim.fx-servo-load.json"), ["solver"])).toEqual(strip(readJson("capabilities/sim.servo-static-load.json"), ["solver"]));
     // The servo + arm: each names its own asset (real content may not lean on a fixture).

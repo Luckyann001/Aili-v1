@@ -137,7 +137,7 @@ describe("a failed live turn says where and why (16 Oct 2026: turn 4 'show me a 
       rmSync(dir, { recursive: true, force: true });
     });
 
-  it("replay: 'show me a real servo' with no open question (as after an explanation without a check): a well-formed router reply passes, and the professor is offered fx-servo-arm at L2 (its animations once it is on stage)", async () => {
+  it("replay: 'show me a real servo' with no open question (as after an explanation without a check): a well-formed router reply passes, and the professor is offered fx-servo-arm at L2 with the anatomy animations", async () => {
     const { handleTurn } = await load();
     const live = await import("./live");
     let professorInput = "";
@@ -153,8 +153,8 @@ describe("a failed live turn says where and why (16 Oct 2026: turn 4 'show me a 
     vi.restoreAllMocks();
     expect(events.at(-1)).toMatchObject({ type: "turn.error", reason: "director" }); // past the router: the professor was reached
     expect(professorInput).toMatch(/"id":"fx-servo-arm"/);
-    // Its animations are named only once it is on stage (Lucky, Nov 2 2026: names for the scene on stage only).
-    for (const a of ["servo-explode", "servo-open", "servo-assemble", "servo-gears-turn"]) expect(professorInput).not.toContain(`"${a}"`);
+    // Its animations are named too, so the turn that puts it on stage can play them (V1 slice 5).
+    for (const a of ["servo-explode", "servo-open", "servo-assemble", "servo-gears-turn"]) expect(professorInput).toContain(`"${a}"`);
     expect(professorInput).not.toMatch(/asset\.servo-generic-anatomy|"id":"servo-arm"/); // never the real drafts
   });
 

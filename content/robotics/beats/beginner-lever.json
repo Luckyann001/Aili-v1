@@ -172,7 +172,8 @@
           "actions": [
             {
               "type": "select_scene",
-              "scene": "base-joint-arm"
+              "scene": "base-joint-arm",
+              "transition": "dissolve"
             }
           ]
         },

@@ -10,7 +10,7 @@ import { prefersReducedMotion } from "@/scene/useDronePlayback";
 import { useScene, type Actor } from "@/scene/sceneStore";
 import { useVoice } from "@/voice/store";
 import type { CaptionPart } from "@/voice/machine";
-import { cameraShot, playAnimation, showOverlay } from "@/scene/cues";
+import { cameraShot, dissolveTo, playAnimation, showOverlay } from "@/scene/cues";
 import { cueIndex, scheduleCues } from "@/voice/cueScheduler";
 import type { LineHook } from "@/voice/useVoiceController";
 import { changeScene } from "@/scene/handover";
@@ -87,20 +87,40 @@ function restoreStage(snap: StageSnapshot) {
 /** The manifest ID of the scene before the one on stage (a test fixture's own ID on the fake path), for return_scene. */
 let previousSceneId: string | null = null;
 
-/** Applies one stage action as its line starts; an animation runs while the voice is still at `rev`. */
-function applyAction(a: Extract<TurnEvent, { type: "action" }>["action"], live: boolean, rev: number) {
+type StageAction = Extract<TurnEvent, { type: "action" }>["action"];
+
+/** Applies a line's actions in order; after a dissolve, the rest wait until the new scene is up (V1 slice 5). */
+function applyActions(list: readonly StageAction[], live: boolean, rev: number) {
+  for (const [i, a] of list.entries()) {
+    const done = applyAction(a, live, rev);
+    if (done) {
+      const rest = list.slice(i + 1);
+      void done.then(() => {
+        if (useVoice.getState().rev === rev) applyActions(rest, live, rev);
+      });
+      return;
+    }
+  }
+}
+
+/** Applies one stage action as its line starts; an animation runs while the voice is still at `rev`. A dissolve returns its promise. */
+function applyAction(a: StageAction, live: boolean, rev: number): Promise<void> | void {
   const s = useScene.getState();
   switch (a.type) {
     case "select_scene": {
       const model = FIXTURE_SCENE_MODEL[a.scene] ?? (a.scene in MODELS ? (a.scene as SceneId) : null);
       if (model) {
-        // The shared stage function decides the new scene's settings (and any handover), as on the server.
         if (useScene.getState().activeScene !== model) previousSceneId = useStageContent.getState().sceneId ?? null;
-        changeScene(model);
-        // The analogy's picture is on stage now: its "words only" note goes.
-        if (useStageContent.getState().wordsOnlyScene === a.scene) useStageContent.getState().setWordsOnlyAnalogy(null);
-        useStageContent.getState().setScenePicked(true);
-        useStageContent.getState().setSceneId(a.scene);
+        const put = () => {
+          // The shared stage function decides the new scene's settings (and any handover), as on the server.
+          changeScene(model);
+          // The analogy's picture is on stage now: its "words only" note goes.
+          if (useStageContent.getState().wordsOnlyScene === a.scene) useStageContent.getState().setWordsOnlyAnalogy(null);
+          useStageContent.getState().setScenePicked(true);
+          useStageContent.getState().setSceneId(a.scene);
+        };
+        if (a.transition === "dissolve" && s.activeScene !== model) return dissolveTo(put, s.activeScene, model);
+        put();
       }
       break;
     }
@@ -271,7 +291,7 @@ export function useDemoTurn(voice: Voice, live = false, keepText?: (text: string
               // As the line starts, or on its cue word (V1 slice 2); anything still waiting fires as it ends.
               const own = byLine[seq] ?? [];
               const word = (a: (typeof own)[number]) => ("cue_word" in a ? a.cue_word : undefined);
-              for (const a of own) if (!word(a)) applyAction(a, live, rev);
+              applyActions(own.filter((a) => !word(a)), live, rev);
               const cued = own.filter((a) => word(a));
               if (cued.length) return scheduleCues(cued.map((a) => ({ at: Math.max(0, cueIndex(lines[seq]!.text, word(a)!)), fire: () => applyAction(a, live, rev) })));
             },

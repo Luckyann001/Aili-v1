@@ -71,6 +71,8 @@ export function validateBeats(raw: unknown, ctx: BeatContext): { script: BeatScr
 
     for (const a of ordered) {
       if (a.type === "select_scene") {
+        if (a.transition === "dissolve" && !scene?.handover.some((h) => h.to === a.scene && h.parts.length > 0))
+          errors.push(`${at}: a dissolve to "${a.scene}" needs a handover that maps parts from the scene on stage`);
         if (scene && scene.id !== a.scene) saved = { scene, settings };
         scene = byId.get(a.scene);
         if (!scene) errors.push(`${at}: unknown scene "${a.scene}"`);

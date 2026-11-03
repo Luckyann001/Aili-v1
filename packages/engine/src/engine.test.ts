@@ -152,6 +152,11 @@ describe("beats: the beginner lever script", () => {
     expect(broken(() => {})).toBe("");
   });
 
+  it("a dissolve (V1 slice 5) needs a handover that maps parts: the lever to the robot arm has one; the reverse has none", () => {
+    expect(broken(() => {})).toBe(""); // the link beat dissolves from the ruler to the arm
+    expect(broken((s) => s.beats[6].narration[0].actions.push({ type: "select_scene", scene: "lever-analogy", transition: "dissolve" }))).toMatch(/a dissolve to "lever-analogy" needs a handover that maps parts/);
+  });
+
   it("return_scene (V1 slice 4) needs an earlier scene", () => {
     expect(broken((s) => (s.beats[0].narration[0].actions[0] = { type: "return_scene" }))).toMatch(/return_scene with no earlier scene to return to/);
     // The link beat goes to the robot arm; the check could go back to the ruler and point at its weight.

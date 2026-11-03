@@ -139,6 +139,11 @@ export interface SceneState {
   /** The lesson is stopped mid-sentence (V1 slice 3): its motion and the drone's run stand still until Continue. */
   stagePaused: boolean;
   setStagePaused: (paused: boolean) => void;
+  /** A dissolve between scenes (V1 slice 5): the stage fading out, or in; null when none. */
+  dissolve: "out" | "in" | null;
+  /** The mapping between the two pictures' parts, shown after a dissolve until the scene changes again. */
+  mapping: ReadonlyArray<{ from: string; to: string }> | null;
+  setDissolve: (d: { dissolve?: "out" | "in" | null; mapping?: ReadonlyArray<{ from: string; to: string }> | null }) => void;
   /** Who picked the selected part: the learner (parts list, click) or Aili (highlight_part). */
   selectedBy: Actor | null;
   viewer: ViewerStatus;
@@ -175,7 +180,7 @@ export const createSceneSlice = (set: (fn: (s: SceneState) => Partial<SceneState
       ok = true;
       const { scene, view } = s.saved;
       const { droneSettings, ...rest } = view;
-      return { ...rest, activeScene: scene, drone: { ...s.drone, settings: droneSettings }, saved: snapshot(s), servoFrom: view.servoView, servoMotion: 1, servoSeq: s.servoSeq + 1, servoBy: null, inspectorOpen: false, cameraView: view.servoView === "assembled" ? "scene" : "anatomy", cameraToken: s.cameraToken + 1, gearsTurning: false, gearsBy: null, gearsSeq: s.gearsSeq + 1 };
+      return { ...rest, mapping: null, activeScene: scene, drone: { ...s.drone, settings: droneSettings }, saved: snapshot(s), servoFrom: view.servoView, servoMotion: 1, servoSeq: s.servoSeq + 1, servoBy: null, inspectorOpen: false, cameraView: view.servoView === "assembled" ? "scene" : "anatomy", cameraToken: s.cameraToken + 1, gearsTurning: false, gearsBy: null, gearsSeq: s.gearsSeq + 1 };
     });
     return ok;
   },
@@ -183,7 +188,7 @@ export const createSceneSlice = (set: (fn: (s: SceneState) => Partial<SceneState
     set((s) =>
       s.activeScene === id
         ? {}
-        : { saved: snapshot(s), activeScene: id, droneLoop: 0, cruise: CRUISE_START, selectedId: null, selectedBy: null, inspectorOpen: false, exploded: false, equation: [], eqGrow: 1, servoView: "assembled", servoFrom: "assembled", servoMotion: 1, servoSeq: s.servoSeq + 1, servoBy: null, cameraView: "scene", shot: null, overlays: [], gearsTurning: false, gearsBy: null, gearsSeq: s.gearsSeq + 1 },
+        : { saved: snapshot(s), mapping: null, activeScene: id, droneLoop: 0, cruise: CRUISE_START, selectedId: null, selectedBy: null, inspectorOpen: false, exploded: false, equation: [], eqGrow: 1, servoView: "assembled", servoFrom: "assembled", servoMotion: 1, servoSeq: s.servoSeq + 1, servoBy: null, cameraView: "scene", shot: null, overlays: [], gearsTurning: false, gearsBy: null, gearsSeq: s.gearsSeq + 1 },
     ),
   leverDistance_m: 0.05,
   bagReach_m: 0.1,
@@ -280,6 +285,9 @@ export const createSceneSlice = (set: (fn: (s: SceneState) => Partial<SceneState
   showOverlay: (id) => set((s) => (s.overlays.includes(id) ? {} : { overlays: [...s.overlays, id] })),
   animating: null,
   setAnimating: (animating) => set(() => ({ animating })),
+  dissolve: null,
+  mapping: null,
+  setDissolve: (d) => set(() => d),
   stagePaused: false,
   setStagePaused: (stagePaused) => set((s) => (s.stagePaused === stagePaused ? {} : { stagePaused })),
   selectedBy: null,

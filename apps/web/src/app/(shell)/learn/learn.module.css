@@ -2180,3 +2180,35 @@
     right: calc(min(340px, 100% - 16px) + 2 * var(--aili-space-2));
   }
 }
+
+/* A dissolve between scenes (V1 slice 5): half the spatial duration out, half in (a cut under reduced
+   motion, where the duration token is 0). */
+.scene[data-dissolve="out"] {
+  opacity: 0;
+  transition-duration: calc(var(--aili-duration-spatial) / 2);
+}
+
+.scene[data-dissolve="in"] {
+  transition-duration: calc(var(--aili-duration-spatial) / 2);
+}
+
+/* After a dissolve: how the two pictures' parts map. */
+.sceneMapping {
+  align-self: flex-start;
+  max-width: 100%;
+  padding: var(--aili-space-1) var(--aili-space-2);
+  border: 1px solid var(--aili-border-strong);
+  border-radius: var(--aili-radius-sm);
+  background: var(--aili-surface);
+  color: var(--aili-text);
+  font-size: 0.8125rem;
+}
+
+.sceneMapping ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--aili-space-1) var(--aili-space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}

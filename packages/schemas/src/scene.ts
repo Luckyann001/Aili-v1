@@ -83,7 +83,8 @@ export const SceneAnimation = z
 export const SceneHandover = z
   .object({
     to: KebabId,
-    settings: z.array(z.object({ from: z.string().min(1), to: z.string().min(1) }).strict()).min(1),
+    /** Settings that carry across; may be none for a handover that only maps parts (for a dissolve). */
+    settings: z.array(z.object({ from: z.string().min(1), to: z.string().min(1) }).strict()).default([]),
     parts: z.array(z.object({ from: KebabId, to: KebabId }).strict()).default([]),
   })
   .strict();

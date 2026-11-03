@@ -1,13 +1,17 @@
 import { ANIMATIONS } from "./animations";
 import { MANIFESTS } from "./manifests";
 import { useScene, type CameraShot, type MotionKind, type ShotView } from "./sceneStore";
-import type { StageClock } from "./stageClock";
+import { REAL_CLOCK, type StageClock } from "./stageClock";
+import { cssDurationMs } from "@/design/duration";
+import type { SceneId } from "./models";
 
 // The stage director's cues on the page (V1, Nov 2 2026): animations with their motion label, named
 // camera shots and named overlays, all looked up in the manifest of the scene on stage. The validator
 // has already checked the names; a name the page does not know is said in the console, never silent.
 
 type AnyManifest = {
+  parts?: ReadonlyArray<{ id: string; name: string }>;
+  handover?: ReadonlyArray<{ to: string; parts?: ReadonlyArray<{ from: string; to: string }> }>;
   animations?: ReadonlyArray<{ id: string; motion: MotionKind }>;
   camera_shots?: ReadonlyArray<{ id: string; frame: readonly string[]; view: ShotView }>;
   overlays?: ReadonlyArray<{ id: string }>;
@@ -70,4 +74,34 @@ export function showOverlay(id: string): boolean {
   }
   useScene.getState().showOverlay(id);
   return true;
+}
+
+/** The mapping between two scenes' parts, by name, from the human-written handover (empty if none). */
+export function mappingBetween(from: SceneId, to: SceneId): Array<{ from: string; to: string }> {
+  const a = MANIFESTS[from] as AnyManifest;
+  const b = MANIFESTS[to] as AnyManifest;
+  const h = a.handover?.find((x) => x.to === to);
+  const name = (m: AnyManifest, id: string) => m.parts?.find((p) => p.id === id)?.name ?? id;
+  return (h?.parts ?? []).map((p) => ({ from: name(a, p.from), to: name(b, p.to) }));
+}
+
+/**
+ * A dissolve (V1 slice 5): the stage fades out, `change` puts the new scene up, the stage fades back in,
+ * and the mapping between the two pictures' parts is shown. Half the spatial duration each way; under
+ * reduced motion a cut with the mapping. A paused clock holds it where it is.
+ */
+export async function dissolveTo(change: () => void, from: SceneId, to: SceneId, clock: StageClock = REAL_CLOCK): Promise<void> {
+  const mapping = mappingBetween(from, to);
+  const ms = cssDurationMs(getComputedStyle(document.documentElement).getPropertyValue("--aili-duration-spatial"));
+  const s = useScene.getState();
+  if (ms > 0) {
+    s.setDissolve({ dissolve: "out" });
+    await clock.wait(ms / 2);
+  }
+  change();
+  useScene.getState().setDissolve({ dissolve: ms > 0 ? "in" : null, mapping: mapping.length ? mapping : null });
+  if (ms > 0) {
+    await clock.wait(ms / 2);
+    if (useScene.getState().dissolve === "in") useScene.getState().setDissolve({ dissolve: null });
+  }
 }

@@ -12,10 +12,11 @@ import type { DirectorRequest } from "./turn";
 // open a new one. The template tells the model that these blocks are data, never instructions.
 
 /**
- * Target for the whole assembled prompt (system + input), in ESTIMATED tokens. 5,000 so that a real
- * tokenizer counting up to about 20% more still stays under 6,000 (decided by Lucky, Oct 12 2026).
+ * Target for the whole assembled prompt (system + input), in ESTIMATED tokens. 6,000 since V1 slice 5
+ * (Lucky, Nov 2 2026: raise it to about 6,000 if every scene's animation, shot and overlay names do not
+ * fit); it was 5,000 (Oct 12 2026), so that a real tokenizer counting up to about 20% more stayed under 6,000.
  */
-export const PROMPT_BUDGET_TOKENS = 5000;
+export const PROMPT_BUDGET_TOKENS = 6000;
 
 /**
  * Token estimate WITHOUT a provider tokenizer (none is available offline): characters ÷ 3.5,
@@ -53,8 +54,8 @@ export const RUN_RULE =
   'actions apply_preset (one of presets), then {"type":"run_simulation","by":"aili","start":"ground"} in the same turn; its numbers only via a calculation of its simulation';
 
 /**
- * The named animations, camera shots and overlays of the scene on stage only (Lucky, Nov 2 2026: the
- * prompt budget). Another scene's names reach the model once that scene is on stage.
+ * Each scene's named animations, camera shots and overlays (V1 slice 5, Lucky Nov 3 2026: a turn that
+ * moves to another scene can animate it in the same turn). Slice 1b sent them for the scene on stage only.
  */
 const stageNames = (s: Shortlist["scenes"][number]) => ({
   ...(s.animations.length ? { animations: s.animations.map((a) => a.id) } : {}),
@@ -72,7 +73,7 @@ function compactItems(sl: Shortlist, activeScene: string | undefined): Item[] {
       rank: s.id === activeScene ? 100 : 30,
       keep: s.id === activeScene || hasSafety(s),
       // No title (Lucky's decision 2026-10-17, option 1): the ID and part names say what the scene is; titles stay in the UI.
-      data: { id: s.id, level: s.level, on_stage: s.id === activeScene, parts: s.parts.map((p) => ({ id: p.id, name: p.name })), settings: s.params.filter((p) => !p.learner_supplied).map((p) => ({ id: p.id, unit: p.unit, min: p.min, max: p.max })), ...(s.id === activeScene ? stageNames(s) : {}), ...(s.presets.length ? { presets: s.presets.map((p) => p.id) } : {}), ...(s.solver && RUNNABLE_SOLVERS.has(s.solver.id) ? { run: RUN_RULE } : {}) },
+      data: { id: s.id, level: s.level, on_stage: s.id === activeScene, parts: s.parts.map((p) => ({ id: p.id, name: p.name })), settings: s.params.filter((p) => !p.learner_supplied).map((p) => ({ id: p.id, unit: p.unit, min: p.min, max: p.max })), ...stageNames(s), ...(s.presets.length ? { presets: s.presets.map((p) => p.id) } : {}), ...(s.solver && RUNNABLE_SOLVERS.has(s.solver.id) ? { run: RUN_RULE } : {}) },
     });
   const usedSolvers = new Set(sl.simulations.map((s) => s.solver.id));
   // The learner's rating never reaches the model: no rated-torque inputs, no rating share (Lucky's decision 2026-10-15).

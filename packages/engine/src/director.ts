@@ -419,6 +419,8 @@ function validateBound(raw: unknown, ctx: TurnContext): { response: DirectorResp
       return;
     }
     if (a.type === "select_scene") {
+      if (a.transition === "dissolve" && !scene?.handover.some((h) => h.to === a.scene && h.parts.length > 0))
+        errors.push(`${at}.transition: a dissolve needs the scene on stage to map its parts to "${a.scene}" (a handover with parts); use a cut`);
       if (scene && scene.id !== a.scene) before = scene.id;
       scene = scenes.get(a.scene);
       if (!scene) notInShortlist(`${at}.scene`, a.scene);

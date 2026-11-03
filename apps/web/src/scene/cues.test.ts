@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { ANIMATIONS } from "./animations";
-import { cameraShot, motionOf, playAnimation, showOverlay } from "./cues";
+import { cameraShot, mappingBetween, motionOf, playAnimation, showOverlay } from "./cues";
 import { MANIFESTS } from "./manifests";
 import { useScene } from "./sceneStore";
 
@@ -66,6 +66,16 @@ describe("stage director cues on the page", () => {
     expect(back.shot?.id).toBe("whole-drone");
     expect(back.overlays).toEqual(["loop-steps"]);
     expect(back.saved?.scene).toBe("cruise-control-hill");
+  });
+
+  it("the mapping a dissolve shows comes from the handover, by part name (V1 slice 5)", () => {
+    expect(mappingBetween("lever-analogy", "base-joint-arm")).toEqual([
+      { from: "Hand (grip)", to: "Servo body" },
+      { from: "Ruler", to: "Arm" },
+      { from: "Weight", to: "End weight" },
+    ]);
+    expect(mappingBetween("bag-hold", "servo-arm").map((m) => m.from)).toEqual(["Bag", "Shoulder", "Arm"]);
+    expect(mappingBetween("drone-altitude", "lever-analogy")).toEqual([]);
   });
 
   it("a playing animation carries its label until it ends", async () => {
