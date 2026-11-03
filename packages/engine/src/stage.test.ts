@@ -30,7 +30,7 @@ describe("stage settings: defaults, then each change, inside bounds", () => {
       { type: "set_parameter", param: "arm_length_m", value: 0.2 },
       { type: "set_parameter", param: "load_mass_kg", value: 0.3 },
     ]);
-    expect(s).toEqual({ scene: "fx-servo-arm", settings: { arm_length_m: 0.2, arm_mass_kg: 0.04, load_mass_kg: 0.3, load_distance_m: 0.08 } });
+    expect(s).toEqual({ scene: "fx-servo-arm", settings: { arm_length_m: 0.2, arm_mass_kg: 0.04, load_mass_kg: 0.3, load_distance_m: 0.08 }, previous: { scene: "fx-lever", settings: { weight_distance_m: 0.05 } } });
     expect(stageAfterActions(scenes, s, [{ type: "select_scene", scene: "fx-servo-arm" }])).toEqual(s); // the same scene keeps its settings
     expect(stageAfterActions(scenes, s, [{ type: "select_scene", scene: "fx-lever" }]).settings).toEqual({ weight_distance_m: 0.05 });
   });
@@ -62,7 +62,17 @@ describe("handover: bag → servo, from the manifests, in the shared stage funct
       { type: "play_animation", animation: "bag-reach-out" },
       { type: "select_scene", scene: "fx-servo-arm" },
     ]);
-    expect(after).toEqual({ scene: "fx-servo-arm", settings: { ...stageDefaults(servo), arm_length_m: 0.3, load_distance_m: 0.3 } });
+    expect(after).toMatchObject({ scene: "fx-servo-arm", settings: { ...stageDefaults(servo), arm_length_m: 0.3, load_distance_m: 0.3 } });
+  });
+
+  it("return_scene (V1 slice 4): back to the scene before with its settings as it was left; the one left becomes the one to return to", () => {
+    const start = { scene: "fx-servo-arm", settings: { ...stageDefaults(servo), arm_length_m: 0.25 } };
+    const away = stageAfterActions(all, start, [{ type: "select_scene", scene: "fx-lever" }, { type: "set_parameter", param: "weight_distance_m", value: 0.2 }]);
+    expect(away.previous).toEqual(start);
+    const back = stageAfterActions(all, away, [{ type: "return_scene" }]);
+    expect(back).toEqual({ ...start, previous: { scene: "fx-lever", settings: { weight_distance_m: 0.2 } } });
+    // With nothing to return to, it changes nothing.
+    expect(stageAfterActions(all, start, [{ type: "return_scene" }])).toEqual(start);
   });
 
   it("clamped into the target's bounds and step (a reach outside them never lands outside the servo's)", () => {

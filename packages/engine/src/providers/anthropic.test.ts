@@ -94,7 +94,7 @@ describe("structured-output schema for Anthropic", () => {
   it("flattens the actions union into one shape: type from the list, every other field optional (accepted by the provider, 2026-10-12; nested in narration since 2026-10-14)", () => {
     const items = (schema as { properties: { narration: { items: { properties: { actions: { items: { anyOf?: unknown; properties: Record<string, { enum?: string[] }>; required: string[] } } } } } } }).properties.narration.items.properties.actions.items;
     expect(items.anyOf).toBeUndefined();
-    expect(items.properties.type!.enum).toEqual(["select_scene", "highlight_part", "set_parameter", "play_animation", "camera_shot", "show_overlay", "show_choices", "apply_preset", "run_simulation"]);
+    expect(items.properties.type!.enum).toEqual(["select_scene", "highlight_part", "set_parameter", "play_animation", "camera_shot", "return_scene", "show_overlay", "show_choices", "apply_preset", "run_simulation"]);
     expect(items.required).toEqual(["type"]);
     expect(Object.keys(items.properties).sort()).toEqual(["animation", "by", "choices", "cue_word", "overlay", "param", "part", "preset", "scene", "shot", "start", "type", "value"]);
   });

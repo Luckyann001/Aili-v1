@@ -84,6 +84,16 @@ describe("rule: every ID is in this turn's shortlist", () => {
     expect(errs({ actions: [{ type: "highlight_part", part: "weight" }] }, { shortlist: SL })).toContain(`actions[0].type: "highlight_part" needs a shortlisted scene on stage (select one first)`);
   });
 
+  it("return_scene needs an earlier scene, and puts it back on stage (V1 slice 4)", () => {
+    expect(errs({ actions: [{ type: "return_scene" }] })).toContain(`actions[0].type: there is no earlier scene to return to (use select_scene)`);
+    // Back to the lever from the servo: its parts are on stage again.
+    const back = errs({ actions: [{ type: "return_scene" }, { type: "highlight_part", part: "weight" }] }, { shortlist: SL, activeScene: "fx-servo-arm", previousScene: "fx-lever" });
+    expect(back.filter((e) => e.startsWith("actions["))).toEqual([]);
+    // Within one turn: away and back.
+    const away = errs({ actions: [{ type: "select_scene", scene: "fx-servo-arm" }, { type: "return_scene" }, { type: "highlight_part", part: "weight" }] });
+    expect(away.filter((e) => e.startsWith("actions["))).toEqual([]);
+  });
+
   it("a cue word must be a word of its own segment (V1 slice 2)", () => {
     const n = good().narration;
     const at = (word: string) => ({ narration: n, actions: [{ type: "highlight_part", part: "weight", at: n[1]!.id, cue_word: word }] });

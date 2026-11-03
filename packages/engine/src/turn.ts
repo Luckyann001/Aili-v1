@@ -8,7 +8,7 @@ import { ReplyClassification, type AiConfig, type RuntimeModel, type TeachingSta
 import { applyLearnerReply, applyResponse, fillTeachBackReading, OPEN_QUESTION_REOFFERED, selectSceneForConcept, unsupportedAttributions } from "./teaching";
 import { PROMPT_BUDGET_TOKENS } from "./prompt";
 import { RUNNABLE_SOLVERS } from "./beats";
-import { droneStageInputs, isArmWithLoad, stageAfterActions, stageCalculation, type StageScene, type StageSettings } from "./stage";
+import { droneStageInputs, isArmWithLoad, stageAfterActions, stageCalculation, type SavedScene, type StageScene, type StageSettings } from "./stage";
 import { createFakeRouter, type Router, type RouterReply, type RouterRequest } from "./router";
 import { ProviderError, type Attempt, type ProviderErrorKind } from "./provider";
 import { isClarification, openPrompt, safetyQuestionOpen, supersedesOpenQuestion } from "./pedagogy";
@@ -197,7 +197,9 @@ export interface SessionState {
    * The last completed turn's stage changes, by segment, so an interrupt mid-speech can keep only
    * what the learner saw (M4 slice 1): the stage before the turn, the segment ids in order, the actions.
    */
-  lastTurn?: { rev: number; startScene?: string; startHighlight?: string; startSettings?: StageSettings; segments: string[]; actions: DirectorResponse["actions"] };
+  lastTurn?: { rev: number; startScene?: string; startHighlight?: string; startSettings?: StageSettings; startPrevious?: SavedScene; segments: string[]; actions: DirectorResponse["actions"] };
+  /** The scene before the one on stage, as it was left: return_scene goes back to it (V1 slice 4). */
+  previousScene?: SavedScene;
   /** Predictions, open items, waivers and analogies used (slice 5a). Absent means all empty. */
   teaching?: TeachingState;
 }
@@ -443,6 +445,7 @@ export class TurnSession {
       const v = validateDirectorResponse(stray.raw, {
         shortlist: sl,
         activeScene: before.activeScene,
+        ...(before.previousScene ? { previousScene: before.previousScene.scene } : {}),
         activeHighlight: before.highlightedPart,
         legacyBinding: bound.legacy,
         expected: { request_id: turn_id, state_rev: rev },
@@ -508,7 +511,7 @@ export class TurnSession {
     // Solve every calculation before showing anything.
     const values: Record<string, string> = {};
     const results: Array<{ calc_id: string; outputs: Record<string, number> }> = [];
-    const stageNow = stageAfterActions(reg.scenes as ReadonlyArray<StageScene>, { scene: before.activeScene, settings: before.stageSettings }, r.actions);
+    const stageNow = stageAfterActions(reg.scenes as ReadonlyArray<StageScene>, { scene: before.activeScene, settings: before.stageSettings, previous: before.previousScene }, r.actions);
     for (const c of r.calc_requests) {
       const fn = (this.opts.solvers ?? SOLVERS)[c.solver];
       if (!fn) return fail("solver", [`calc_requests ${c.id}: no implementation for ${c.solver}`]);
@@ -554,20 +557,23 @@ export class TurnSession {
     if (compiled.prompt && !send({ type: "prompt", ...compiled.prompt })) return;
 
     // Commit the new state only now, then say the turn is done.
-    let activeScene = before.activeScene;
     let highlightedPart = before.highlightedPart;
     for (const a of r.actions) {
-      if (a.type === "select_scene") (activeScene = a.scene), (highlightedPart = undefined);
+      if (a.type === "select_scene" || a.type === "return_scene") highlightedPart = undefined;
       if (a.type === "highlight_part") highlightedPart = a.part;
     }
-    const stageSettings = stageAfterActions(reg.scenes as ReadonlyArray<StageScene>, { scene: before.activeScene, settings: before.stageSettings }, r.actions).settings;
+    // The shared stage function: the scene, its settings, and the scene to return to (V1 slice 4).
+    const after = stageAfterActions(reg.scenes as ReadonlyArray<StageScene>, { scene: before.activeScene, settings: before.stageSettings, previous: before.previousScene }, r.actions);
+    const activeScene = after.scene ?? before.activeScene;
+    const stageSettings = after.settings;
     const ailiTurnNumber = history.entries.filter((e) => e.kind === "aili").length + 1;
     const next: SessionState = {
       history: { ...history, entries: [...history.entries, { kind: "aili", move: r.move, asked: !!r.prompt, gave_back: givesBack(r), concepts: r.concepts, safety: r.safety }] },
       activeScene,
       ...(highlightedPart ? { highlightedPart } : {}),
       ...(stageSettings ? { stageSettings } : {}),
-      lastTurn: { rev, ...(before.activeScene ? { startScene: before.activeScene } : {}), ...(before.highlightedPart ? { startHighlight: before.highlightedPart } : {}), ...(before.stageSettings ? { startSettings: before.stageSettings } : {}), segments: r.narration.map((n) => n.id), actions: r.actions },
+      ...(after.previous ? { previousScene: after.previous } : {}),
+      lastTurn: { rev, ...(before.previousScene ? { startPrevious: before.previousScene } : {}), ...(before.activeScene ? { startScene: before.activeScene } : {}), ...(before.highlightedPart ? { startHighlight: before.highlightedPart } : {}), ...(before.stageSettings ? { startSettings: before.stageSettings } : {}), segments: r.narration.map((n) => n.id), actions: r.actions },
       teaching: applyResponse(teaching, r, ailiTurnNumber, today, safetyCritical, sl.readings.find((x) => x.id === r.reading)?.teaches ?? []),
     };
     if (rev !== this.rev) return;
@@ -624,8 +630,8 @@ export const STAGE_INPUTS_USED = "calculation inputs taken from the stage";
  * including the load's own distance, so the explanation panel shows what was used; where the
  * professor gave different values, a visible warning, never a rejection (no repair cost).
  */
-export function bindToStage(r: DirectorResponse, scenes: ReadonlyArray<StageScene>, before: Pick<SessionState, "activeScene" | "stageSettings">): { r: DirectorResponse; warnings: string[]; ids: Set<string> } {
-  const stage = stageAfterActions(scenes, { scene: before.activeScene, settings: before.stageSettings }, r.actions);
+export function bindToStage(r: DirectorResponse, scenes: ReadonlyArray<StageScene>, before: Pick<SessionState, "activeScene" | "stageSettings" | "previousScene">): { r: DirectorResponse; warnings: string[]; ids: Set<string> } {
+  const stage = stageAfterActions(scenes, { scene: before.activeScene, settings: before.stageSettings, previous: before.previousScene }, r.actions);
   const scene = scenes.find((x) => x.id === stage.scene);
   const ids = new Set<string>();
   const warnings: string[] = [];
@@ -667,12 +673,17 @@ export function reconcileShown(state: SessionState, shownThrough: string | null,
   for (const a of t.actions) {
     const at = t.segments.indexOf(a.at);
     if (at < 0 ? upTo < 0 : at > upTo) continue; // an action of an unseen segment (or with no segment, before the first was seen)
-    if (a.type === "select_scene") (activeScene = a.scene), (highlightedPart = undefined);
+    if (a.type === "select_scene" || a.type === "return_scene") highlightedPart = undefined;
     if (a.type === "highlight_part") highlightedPart = a.part;
   }
   const shown = t.actions.filter((a) => { const at = t.segments.indexOf(a.at); return at < 0 ? upTo >= 0 : at <= upTo; });
   // The stage's settings too, replayed from where the turn started through the segments seen.
-  const stageSettings = scenes ? stageAfterActions(scenes, { scene: t.startScene, settings: t.startSettings }, shown).settings : state.stageSettings;
-  const { activeScene: _s, highlightedPart: _h, stageSettings: _p, ...rest } = state;
-  return { ...rest, ...(activeScene ? { activeScene } : {}), ...(highlightedPart ? { highlightedPart } : {}), ...(stageSettings ? { stageSettings } : {}), lastTurn: { ...t, actions: shown } };
+  const replay = scenes ? stageAfterActions(scenes, { scene: t.startScene, settings: t.startSettings, previous: t.startPrevious }, shown) : null;
+  // Without the scenes, the scene follows select_scene alone (no settings, so no return either).
+  for (const a of shown) if (!replay && a.type === "select_scene") activeScene = a.scene;
+  if (replay) activeScene = replay.scene;
+  const stageSettings = replay ? replay.settings : state.stageSettings;
+  const previousScene = replay ? replay.previous : state.previousScene;
+  const { activeScene: _s, highlightedPart: _h, stageSettings: _p, previousScene: _v, ...rest } = state;
+  return { ...rest, ...(activeScene ? { activeScene } : {}), ...(highlightedPart ? { highlightedPart } : {}), ...(stageSettings ? { stageSettings } : {}), ...(previousScene ? { previousScene } : {}), lastTurn: { ...t, actions: shown } };
 }

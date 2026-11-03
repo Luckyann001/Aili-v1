@@ -152,6 +152,12 @@ describe("beats: the beginner lever script", () => {
     expect(broken(() => {})).toBe("");
   });
 
+  it("return_scene (V1 slice 4) needs an earlier scene", () => {
+    expect(broken((s) => (s.beats[0].narration[0].actions[0] = { type: "return_scene" }))).toMatch(/return_scene with no earlier scene to return to/);
+    // The link beat goes to the robot arm; the check could go back to the ruler and point at its weight.
+    expect(broken((s) => (s.beats[6].narration[0].actions = [{ type: "return_scene" }, { type: "highlight_part", part: "weight" }]))).toBe("");
+  });
+
   it("rejects values out of bounds and actions before a scene is chosen", () => {
     expect(broken((s) => (s.beats[0].narration[0].actions[1].value = 2))).toMatch(/weight_distance_m = 2 is outside 0.03–0.3 m/);
     expect(broken((s) => s.beats[0].narration[0].actions.shift())).toMatch(/before any select_scene/);

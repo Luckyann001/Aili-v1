@@ -50,6 +50,7 @@ export const BoundAction = z.discriminatedUnion("type", [
   DirectorAction.options[6].extend(at),
   DirectorAction.options[7].extend(at),
   DirectorAction.options[8].extend(at),
+  DirectorAction.options[9].extend(at),
 ]);
 export type BoundAction = z.infer<typeof BoundAction>;
 

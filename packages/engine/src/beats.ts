@@ -45,6 +45,8 @@ export function validateBeats(raw: unknown, ctx: BeatContext): { script: BeatScr
   const byId = new Map(ctx.scenes.map((s) => [s.id, s]));
   let scene: SceneManifest | undefined;
   let settings: StageSettings = {};
+  /** The scene before the one on stage, with its settings as it was left (return_scene goes back to it). */
+  let saved: { scene: SceneManifest; settings: StageSettings } | undefined;
   let questionPending = false;
   const choicesByBeat = new Map<string, string[]>();
   const seen = new Set<string>();
@@ -69,9 +71,20 @@ export function validateBeats(raw: unknown, ctx: BeatContext): { script: BeatScr
 
     for (const a of ordered) {
       if (a.type === "select_scene") {
+        if (scene && scene.id !== a.scene) saved = { scene, settings };
         scene = byId.get(a.scene);
         if (!scene) errors.push(`${at}: unknown scene "${a.scene}"`);
         else settings = stageDefaults(scene);
+        continue;
+      }
+      if (a.type === "return_scene") {
+        if (!saved) {
+          errors.push(`${at}: return_scene with no earlier scene to return to`);
+          continue;
+        }
+        const back = saved;
+        saved = scene ? { scene, settings } : undefined;
+        ({ scene, settings } = back);
         continue;
       }
       if (a.type === "show_choices") {

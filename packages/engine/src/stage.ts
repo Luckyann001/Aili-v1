@@ -84,17 +84,32 @@ export function settingsAfterAnimation(scene: StageScene, settings: StageSetting
  * The stage after a turn's actions: a new scene starts from its defaults plus any handover from the
  * scene on stage; set_parameter changes a setting; an animation applies what it declares.
  */
+/** The scene that was on stage before this one, with its settings as it left them (V1 slice 4: return_scene). */
+export interface SavedScene {
+  scene: string;
+  settings?: StageSettings;
+}
+
 export function stageAfterActions(
   scenes: ReadonlyArray<StageScene>,
-  start: { scene?: string; settings?: StageSettings },
+  start: { scene?: string; settings?: StageSettings; previous?: SavedScene },
   actions: ReadonlyArray<{ type: string; scene?: string; param?: string; value?: number; animation?: string; preset?: string }>,
-): { scene?: string; settings?: StageSettings } {
+): { scene?: string; settings?: StageSettings; previous?: SavedScene } {
   let scene = start.scene;
   let settings = start.settings ?? (scene ? defaultsOf(scenes, scene) : undefined);
+  let previous = start.previous;
   for (const a of actions) {
     if (a.type === "select_scene" && a.scene && a.scene !== scene) {
+      if (scene) previous = { scene, ...(settings ? { settings } : {}) };
       settings = settingsAfterSelect(scenes, { scene, settings }, a.scene);
       scene = a.scene;
+    }
+    // Back to the scene before, exactly as it was left; the one we leave becomes the one to return to.
+    if (a.type === "return_scene" && previous) {
+      const back = previous;
+      previous = scene ? { scene, ...(settings ? { settings } : {}) } : undefined;
+      scene = back.scene;
+      settings = back.settings ?? defaultsOf(scenes, back.scene);
     }
     if (a.type === "play_animation" && scene && a.animation) {
       const m = scenes.find((s) => s.id === scene);
@@ -110,7 +125,7 @@ export function stageAfterActions(
       if (m && p) for (const [k, v] of Object.entries(p.values)) settings = applyStageSetting(m, settings ?? stageDefaults(m), k, v);
     }
   }
-  return { ...(scene ? { scene } : {}), ...(settings ? { settings } : {}) };
+  return { ...(scene ? { scene } : {}), ...(settings ? { settings } : {}), ...(previous ? { previous } : {}) };
 }
 
 /** The drone's run inputs, as the page flies it: the stage's settings plus the scene's fixed constants (SI). */

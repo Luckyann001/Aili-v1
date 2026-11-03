@@ -84,6 +84,9 @@ function restoreStage(snap: StageSnapshot) {
   useStageContent.getState().setSceneId(snap.sceneId);
 }
 
+/** The manifest ID of the scene before the one on stage (a test fixture's own ID on the fake path), for return_scene. */
+let previousSceneId: string | null = null;
+
 /** Applies one stage action as its line starts; an animation runs while the voice is still at `rev`. */
 function applyAction(a: Extract<TurnEvent, { type: "action" }>["action"], live: boolean, rev: number) {
   const s = useScene.getState();
@@ -92,6 +95,7 @@ function applyAction(a: Extract<TurnEvent, { type: "action" }>["action"], live: 
       const model = FIXTURE_SCENE_MODEL[a.scene] ?? (a.scene in MODELS ? (a.scene as SceneId) : null);
       if (model) {
         // The shared stage function decides the new scene's settings (and any handover), as on the server.
+        if (useScene.getState().activeScene !== model) previousSceneId = useStageContent.getState().sceneId ?? null;
         changeScene(model);
         // The analogy's picture is on stage now: its "words only" note goes.
         if (useStageContent.getState().wordsOnlyScene === a.scene) useStageContent.getState().setWordsOnlyAnalogy(null);
@@ -118,6 +122,15 @@ function applyAction(a: Extract<TurnEvent, { type: "action" }>["action"], live: 
     case "camera_shot":
       cameraShot(a.shot);
       break;
+    case "return_scene": {
+      // Back to the scene before, exactly as the learner left it (the validator checked there is one).
+      const back = previousSceneId;
+      if (s.returnScene()) {
+        previousSceneId = useStageContent.getState().sceneId ?? null;
+        if (back) useStageContent.getState().setSceneId(back);
+      } else console.warn("[turn] there is no earlier scene to return to");
+      break;
+    }
     case "show_overlay":
       showOverlay(a.overlay);
       break;

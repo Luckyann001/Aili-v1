@@ -21,6 +21,8 @@ const STAGE_ACTIONS = [
   z.object({ type: z.literal("play_animation"), animation: KebabId, ...cue }).strict(),
   /** A named camera shot from the scene's manifest (V1 stage director): never a free camera position. */
   z.object({ type: z.literal("camera_shot"), shot: KebabId, ...cue }).strict(),
+  /** Back to the scene that was on stage before this one, exactly as it was left (V1 slice 4). */
+  z.object({ type: z.literal("return_scene"), ...cue }).strict(),
   /** A named overlay from the scene's manifest; overlays clear when the scene changes. */
   z.object({ type: z.literal("show_overlay"), overlay: KebabId, ...cue }).strict(),
   z

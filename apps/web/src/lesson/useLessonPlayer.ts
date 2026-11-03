@@ -153,6 +153,9 @@ export function useLessonPlayer(voice: Voice) {
           case "camera_shot":
             cameraShot(a.shot as string);
             break;
+          case "return_scene":
+            scene.returnScene();
+            break;
           case "show_overlay":
             showOverlay(a.overlay as string);
             break;

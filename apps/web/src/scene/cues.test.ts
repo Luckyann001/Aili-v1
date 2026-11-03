@@ -50,6 +50,24 @@ describe("stage director cues on the page", () => {
     expect(useScene.getState().overlays).toEqual([]);
   });
 
+  it("return to the saved scene (V1 slice 4): exactly as it was left, and the scene left is saved in turn", () => {
+    const s = useScene.getState();
+    s.setDroneSetting("kp_n_per_m", 30);
+    s.highlight("payload-camera");
+    cameraShot("whole-drone");
+    showOverlay("loop-steps");
+    s.setScene("cruise-control-hill");
+    expect(useScene.getState().saved?.scene).toBe("drone-altitude");
+    expect(useScene.getState().returnScene()).toBe(true);
+    const back = useScene.getState();
+    expect(back.activeScene).toBe("drone-altitude");
+    expect(back.drone.settings.kp_n_per_m).toBe(30);
+    expect(back.selectedId).toBe("payload-camera");
+    expect(back.shot?.id).toBe("whole-drone");
+    expect(back.overlays).toEqual(["loop-steps"]);
+    expect(back.saved?.scene).toBe("cruise-control-hill");
+  });
+
   it("a playing animation carries its label until it ends", async () => {
     // The real animation needs a browser; a stand-in under its name ends when told to.
     const real = ANIMATIONS["feedback-loop"]!;

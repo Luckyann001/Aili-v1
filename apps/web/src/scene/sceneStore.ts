@@ -20,6 +20,16 @@ export interface CameraShot {
   frame: readonly string[];
   view: ShotView;
 }
+/** What a scene looked like when it was left: its settings, the selection, the view, shots and overlays. */
+export interface SavedScene {
+  scene: SceneId;
+  view: Pick<SceneState, "leverDistance_m" | "bagReach_m" | "servo" | "params" | "selectedId" | "selectedBy" | "exploded" | "servoView" | "shot" | "overlays" | "cruise" | "droneLoop"> & { droneSettings: DroneState["settings"] };
+}
+const snapshot = (s: SceneState): SavedScene => ({
+  scene: s.activeScene,
+  view: { leverDistance_m: s.leverDistance_m, bagReach_m: s.bagReach_m, servo: s.servo, params: s.params, selectedId: s.selectedId, selectedBy: s.selectedBy, exploded: s.exploded, servoView: s.servoView, shot: s.shot, overlays: s.overlays, cruise: s.cruise, droneLoop: s.droneLoop, droneSettings: s.drone.settings },
+});
+
 /** What is moving on stage right now, labelled (V1): a solver run is simulated, a scripted animation illustrative. */
 export type MotionKind = "simulated" | "illustrative";
 
@@ -30,6 +40,10 @@ export interface SceneState {
   /** Which scene the stage shows. Switching clears the selection and the explode. */
   activeScene: SceneId;
   setScene: (id: SceneId) => void;
+  /** The scene that was on stage before this one, as it was left (V1 slice 4); return_scene goes back to it. */
+  saved: SavedScene | null;
+  /** Back to the saved scene exactly as it was; the scene left becomes the saved one. False if there is none. */
+  returnScene: () => boolean;
   /** Lever analogy: distance of the weight from the hand, metres (drawing; effort comes from the solver). */
   leverDistance_m: number;
   setLeverDistance: (d: number) => void;
@@ -153,11 +167,23 @@ export const createSceneSlice = (set: (fn: (s: SceneState) => Partial<SceneState
   // The default lesson's stage (the drone at rest), so the first paint never shows another scene; the
   // lever lesson (?lesson=lever) switches to its own before the first paint (LearnStage).
   activeScene: "drone-altitude",
+  saved: null,
+  returnScene: () => {
+    let ok = false;
+    set((s) => {
+      if (!s.saved) return {};
+      ok = true;
+      const { scene, view } = s.saved;
+      const { droneSettings, ...rest } = view;
+      return { ...rest, activeScene: scene, drone: { ...s.drone, settings: droneSettings }, saved: snapshot(s), servoFrom: view.servoView, servoMotion: 1, servoSeq: s.servoSeq + 1, servoBy: null, inspectorOpen: false, cameraView: view.servoView === "assembled" ? "scene" : "anatomy", cameraToken: s.cameraToken + 1, gearsTurning: false, gearsBy: null, gearsSeq: s.gearsSeq + 1 };
+    });
+    return ok;
+  },
   setScene: (id) =>
     set((s) =>
       s.activeScene === id
         ? {}
-        : { activeScene: id, droneLoop: 0, cruise: CRUISE_START, selectedId: null, selectedBy: null, inspectorOpen: false, exploded: false, equation: [], eqGrow: 1, servoView: "assembled", servoFrom: "assembled", servoMotion: 1, servoSeq: s.servoSeq + 1, servoBy: null, cameraView: "scene", shot: null, overlays: [], gearsTurning: false, gearsBy: null, gearsSeq: s.gearsSeq + 1 },
+        : { saved: snapshot(s), activeScene: id, droneLoop: 0, cruise: CRUISE_START, selectedId: null, selectedBy: null, inspectorOpen: false, exploded: false, equation: [], eqGrow: 1, servoView: "assembled", servoFrom: "assembled", servoMotion: 1, servoSeq: s.servoSeq + 1, servoBy: null, cameraView: "scene", shot: null, overlays: [], gearsTurning: false, gearsBy: null, gearsSeq: s.gearsSeq + 1 },
     ),
   leverDistance_m: 0.05,
   bagReach_m: 0.1,

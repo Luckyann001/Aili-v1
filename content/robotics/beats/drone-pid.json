@@ -386,8 +386,7 @@
       ],
       "actions": [
         {
-          "type": "select_scene",
-          "scene": "drone-altitude"
+          "type": "return_scene"
         },
         {
           "type": "set_parameter",

@@ -45,6 +45,8 @@ export interface TurnContext {
   shortlist: Shortlist;
   /** The scene on stage when the turn starts; actions may select another shortlisted scene. */
   activeScene?: string;
+  /** The scene before it, which return_scene goes back to (V1 slice 4). */
+  previousScene?: string;
   /** When given, the response must answer this request at this state revision. */
   expected?: { request_id: string; state_rev: number };
   /** IDs of safety-critical concepts and items (from the registry), whatever the director declares. */
@@ -405,9 +407,19 @@ function validateBound(raw: unknown, ctx: TurnContext): { response: DirectorResp
   // Actions, in order: the scene on stage changes with select_scene.
   const scenes = new Map(sl.scenes.map((s) => [s.id, s]));
   let scene: SceneManifest | undefined = ctx.activeScene ? scenes.get(ctx.activeScene) : undefined;
+  let before: string | undefined = ctx.previousScene;
   r.actions.forEach((a, i) => {
     const at = `actions[${i}]`;
+    if (a.type === "return_scene") {
+      if (!before) return void errors.push(`${at}.type: there is no earlier scene to return to (use select_scene)`);
+      const back = before;
+      before = scene?.id;
+      scene = scenes.get(back);
+      if (!scene) notInShortlist(`${at}.type`, back);
+      return;
+    }
     if (a.type === "select_scene") {
+      if (scene && scene.id !== a.scene) before = scene.id;
       scene = scenes.get(a.scene);
       if (!scene) notInShortlist(`${at}.scene`, a.scene);
       return;
