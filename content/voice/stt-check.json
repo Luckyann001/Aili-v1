@@ -1,0 +1,17 @@
+{
+  "_about": "The speech-to-text check (V1 part 2): our technical terms and the commands learners will say. Each phrase is spoken (by the picked voice's samples, and optionally by Lucky's own recordings in voice-samples/stt-recordings/<id>.wav) and transcribed with key-term prompting where the service has it. A phrase passes when every word in `must_hear` is in the transcript (case and punctuation ignored).",
+  "phrases": [
+    { "id": "turn-off-d", "text": "Turn off D.", "must_hear": ["turn", "off", "d"] },
+    { "id": "heavier", "text": "Make it heavier.", "must_hear": ["make", "heavier"] },
+    { "id": "set-kp", "text": "Set Kp to thirty.", "must_hear": ["kp", "thirty|30"] },
+    { "id": "derivative", "text": "What does the derivative do?", "must_hear": ["derivative"] },
+    { "id": "integral", "text": "Why does the integral keep adding?", "must_hear": ["integral"] },
+    { "id": "proportional", "text": "Is proportional the same as P?", "must_hear": ["proportional", "p"] },
+    { "id": "below-line", "text": "Why does it stay below the line?", "must_hear": ["below", "line"] },
+    { "id": "pid", "text": "Turn on PID.", "must_hear": ["pid|p i d"] },
+    { "id": "newton-metres", "text": "How many newton-metres does the servo need?", "must_hear": ["newton|newtons", "servo"] },
+    { "id": "overshoot", "text": "Why does it overshoot?", "must_hear": ["overshoot"] },
+    { "id": "wind", "text": "Make the wind stronger.", "must_hear": ["wind", "stronger"] },
+    { "id": "run-again", "text": "Run it again.", "must_hear": ["run", "again"] }
+  ]
+}

@@ -1,0 +1,10 @@
+{
+  "_about": "The blind voice pick (V1 part 2): the same five passages read by every candidate voice. Written as the captions would show them, lesson style, with the terms and numbers a voice must say right. Every number comes from a solver run, stated in `numbers` and checked by a test (apps/web/src/voice/passages.test.ts).",
+  "passages": [
+    { "id": "p-gap", "text": "P, for proportional, pushes harder the bigger the gap between the drone and the target. It rises, bobs, and settles below the line, short by 0.98 m.", "numbers": [{ "says": "0.98 m", "from": "drone run, P only, Kp 10 N/m: final_error_m" }] },
+    { "id": "kp", "text": "Let's try a much bigger P. With Kp at 30 newtons per metre, the gap shrinks to 0.33 m, but the drone now overshoots.", "numbers": [{ "says": "30", "from": "the setting kp_n_per_m" }, { "says": "0.33 m", "from": "drone run, P only, Kp 30 N/m: final_error_m" }] },
+    { "id": "derivative", "text": "D, for derivative, watches how fast the drone is moving and pushes against that speed. Rushing up means it eases off before it overshoots.", "numbers": [] },
+    { "id": "integral", "text": "I, for integral, keeps a running total of the gap over time. Look at the bars at rest: P and D are back to nothing, and the I bar alone holds up the weight.", "numbers": [] },
+    { "id": "torque", "text": "Holding this arm level takes 0.637 newton-metres. The payload at the tip gives most of that; the arm's own mass gives the rest. Ki and Kd play no part here.", "numbers": [{ "says": "0.637 newton-metres", "from": "static torque, arm 0.2 m, payload 0.3 kg, arm 0.25 kg/m, level: torque_nm" }] }
+  ]
+}

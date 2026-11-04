@@ -35,3 +35,6 @@ authoring/**/stills/
 
 # 3D assets copied into the web app by apps/web/scripts/copy-assets.mjs (generated)
 apps/web/public/assets/
+
+# blind voice pick and term check output (V1 part 2): audio, the blind key, reports
+voice-samples/

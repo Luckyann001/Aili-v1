@@ -12,6 +12,7 @@ const eslintConfig = defineConfig([
     ".next-nodrafts/**", // the no-drafts production test's build output
     ".next-e2e/**", // the main e2e production build output
     ".next-demo/**", // the founder demo mode test build output
+    "test-results/**", // Playwright output (failure traces hold bundled scripts)
     "out/**",
     "build/**",
     "next-env.d.ts",

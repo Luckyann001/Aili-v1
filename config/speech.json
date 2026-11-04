@@ -1,0 +1,20 @@
+{
+  "_about": "Speech services (V1 part 2, voice). The app uses the browser's own speech until Lucky picks a voice and a recognition service. Candidates: the blind voice pick (ElevenLabs, Cartesia, OpenAI; 2-3 voices each) and the speech-to-text term check (Deepgram, AssemblyAI, OpenAI). Voice IDs are filled from each provider's own voice list once its account exists; none is invented. Prices are estimates from search results on 2026-11-04, not yet checked on the providers' own pricing pages: re-verify before relying on them. api_key_env is the NAME of a server-only variable in apps/web/.env.local; its value is never committed, read by Claude, printed or logged.",
+  "tts": { "provider": "browser", "model": null, "voice": null },
+  "stt": { "provider": "browser", "model": null },
+  "keyterms": ["Kp", "Ki", "Kd", "PID", "proportional", "integral", "derivative", "overshoot", "setpoint", "newton-metres", "servo", "torque", "payload", "thrust"],
+  "candidates": {
+    "tts": [
+      { "provider": "elevenlabs", "model": "eleven_multilingual_v2", "voices": [], "api_key_env": "AILI_ELEVENLABS_API_KEY", "price_micro_usd_per_1k_chars": 100000, "pricing_status": "estimate 2026-11-04 from search results: about $0.10 per 1,000 characters (Multilingual v2), Flash/Turbo about half; verify on elevenlabs.io/pricing/api", "timings": "characters" },
+      { "provider": "cartesia", "model": "sonic-3", "voices": [], "api_key_env": "AILI_CARTESIA_API_KEY", "price_micro_usd_per_1k_chars": 50000, "pricing_status": "estimate 2026-11-04 from search results: about 1 credit per character, $0.04-0.05 per 1,000 characters on the small plans; verify on Cartesia's pricing page", "timings": "words" },
+      { "provider": "openai", "model": "gpt-4o-mini-tts", "voices": [], "api_key_env": "AILI_OPENAI_API_KEY", "price_micro_usd_per_1k_chars": 20000, "pricing_status": "estimate 2026-11-04: $0.60 per million text tokens and $12 per million audio tokens on OpenAI's model page, about $0.015 per minute of audio; the page marks this model deprecated, so check which speech model replaces it", "timings": "none" }
+    ],
+    "stt": [
+      { "provider": "deepgram", "model": "nova-3", "api_key_env": "AILI_DEEPGRAM_API_KEY", "price_micro_usd_per_minute": 9000, "pricing_status": "estimate 2026-11-04 from search results: Nova-3 about $0.0043/min pre-recorded, $0.0077/min streaming, keyterm prompting about $0.0013/min extra; verify on deepgram.com/pricing", "terms": "keyterms" },
+      { "provider": "assemblyai", "model": "universal", "api_key_env": "AILI_ASSEMBLYAI_API_KEY", "price_micro_usd_per_minute": 8000, "pricing_status": "estimate 2026-11-04 from search results: about $0.37-0.45 per hour; key-term price not found; verify on assemblyai.com/pricing", "terms": "keyterms" },
+      { "provider": "openai", "model": "gpt-4o-transcribe", "api_key_env": "AILI_OPENAI_API_KEY", "price_micro_usd_per_minute": 6000, "pricing_status": "estimate 2026-11-04: about $0.006 per minute; verify on OpenAI's pricing page", "terms": "prompt" }
+    ]
+  },
+  "sample_cap_micro_usd": 3000000,
+  "sample_cap_status": "proposed: 3 USD for one run of the sample or check scripts, all providers together; Lucky to confirm"
+}
