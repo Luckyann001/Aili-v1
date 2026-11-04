@@ -14,6 +14,7 @@ import { useVoice } from "@/voice/store";
 import { cueIndex, scheduleCues } from "@/voice/cueScheduler";
 import type { LineHook } from "@/voice/useVoiceController";
 import { feedbackText, fill, type BeatDef } from "./runner";
+import { decide, startVisit } from "./methodLog";
 import { useLesson } from "./store";
 
 /** Closing line after the check: one answer is evidence, not mastery (behavior spec A8). */
@@ -188,6 +189,14 @@ export function useLessonPlayer(voice: Voice) {
       useScene.getState().setStagePaused(false);
     };
     const pause = lesson.pause && lesson.pause.beatIndex === beatIndex ? lesson.pause : null;
+    // The method selector (V1 part 3): a unit's first beat asks it which method to teach the unit by,
+    // records the decision, and goes to that method's beats when the lesson has them.
+    if (beat.unit && !lesson.methods[beat.unit] && lesson.lessonId) {
+      if (lesson.beats.findIndex((b) => b.unit === beat.unit) === beatIndex) startVisit();
+      const d = decide(lesson.lessonId, lesson.beats, beat.unit);
+      useLesson.getState().dispatch({ type: "chooseMethod", rev: r, unit: beat.unit, method: d.played });
+      if (useLesson.getState().rev !== r) return; // moved to the chosen method's first beat: played from there
+    }
     if (!pause) {
       fired.current = new Set();
       work.current = [];

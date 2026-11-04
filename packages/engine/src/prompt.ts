@@ -1,4 +1,5 @@
 import { DirectorResponseWire } from "@aili/schemas";
+import { METHOD_MOVES } from "./methods";
 import { RUNNABLE_SOLVERS } from "./beats";
 import { z } from "zod";
 import type { Shortlist } from "./capabilities";
@@ -130,7 +131,7 @@ export interface AssembledPrompt {
 export function assembleProfessorPrompt(o: {
   template: string;
   shortlist: Shortlist;
-  request: Pick<DirectorRequest, "request_id" | "state_rev" | "history" | "active_scene" | "learner_text" | "teaching" | "direct_answer">;
+  request: Pick<DirectorRequest, "request_id" | "state_rev" | "history" | "active_scene" | "learner_text" | "teaching" | "direct_answer" | "method">;
   budgetTokens?: number;
 }): AssembledPrompt {
   const budget = o.budgetTokens ?? PROMPT_BUDGET_TOKENS;
@@ -150,6 +151,8 @@ export function assembleProfessorPrompt(o: {
     // This turn only: the learner asked for a direct answer (Lucky's decision 2026-10-13).
     direct_answer_requested: o.request.direct_answer === true,
     active_scene: o.request.active_scene ?? null,
+    // The method the selector chose from the learner's evidence (V1 part 3); the validator holds the move to it.
+    ...(o.request.method ? { teaching_method: { id: o.request.method.id, why: o.request.method.why, moves: METHOD_MOVES[o.request.method.id] } } : {}),
     // The open question, with its text, kind and choices when known (so it can be kept and re-offered).
     open_prompt: open ? { from_turn: open.turn, ...(lastPrompt && lastPrompt.turn === open.turn ? { kind: lastPrompt.kind, text: lastPrompt.text, choices: lastPrompt.chips } : {}) } : null,
     // This turn only: the learner asked for something new instead of answering; that question is closed.

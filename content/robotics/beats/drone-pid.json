@@ -219,7 +219,9 @@
             }
           ]
         }
-      ]
+      ],
+      "unit": "p",
+      "method": "predict-observe-explain"
     },
     {
       "id": "p-commit",
@@ -230,7 +232,9 @@
           "id": "p-commit-1",
           "text": "Got it. Press Run to test your guess."
         }
-      ]
+      ],
+      "unit": "p",
+      "method": "predict-observe-explain"
     },
     {
       "id": "p-reveal",
@@ -262,7 +266,9 @@
         "correct": "You predicted below the target, and that is what happened.",
         "incorrect": "You expected it somewhere else. It settles below the target, and here is why.",
         "unsure": "You weren't sure, and that's fine. It settles below the target, and here is why."
-      }
+      },
+      "unit": "p",
+      "method": "predict-observe-explain"
     },
     {
       "id": "p-mechanism",
@@ -296,7 +302,9 @@
         "limits": [
           "a basic PID does not know the drone's weight; it only sees the gap"
         ]
-      }
+      },
+      "unit": "p",
+      "method": "predict-observe-explain"
     },
     {
       "id": "p-analogy",
@@ -335,7 +343,9 @@
           "id": "p-analogy-4",
           "text": "A driver who notices the car has been slow for a while keeps pressing a little more, and closes the gap. That's I, which you'll try on the drone soon."
         }
-      ]
+      ],
+      "unit": "cruise",
+      "method": "analogy"
     },
     {
       "id": "p-analogy-map",
@@ -368,7 +378,9 @@
           "id": "p-analogy-map-4",
           "text": "And a driver sees the hill coming; a basic PID only reacts to the gap it already has."
         }
-      ]
+      ],
+      "unit": "cruise",
+      "method": "analogy"
     },
     {
       "id": "bigger-p",
@@ -518,7 +530,9 @@
             }
           ]
         }
-      ]
+      ],
+      "unit": "d",
+      "method": "predict-observe-explain"
     },
     {
       "id": "d-commit",
@@ -529,7 +543,9 @@
           "id": "d-commit-1",
           "text": "Got it. Here's the rule that does that."
         }
-      ]
+      ],
+      "unit": "d",
+      "method": "predict-observe-explain"
     },
     {
       "id": "d-reveal",
@@ -554,7 +570,9 @@
         "correct": "Yes: easing off early is exactly the idea.",
         "incorrect": "Pushing harder would make it shoot further past. The fix is to ease off early.",
         "unsure": "That's fine. The fix is to ease off early, as it rushes up."
-      }
+      },
+      "unit": "d",
+      "method": "predict-observe-explain"
     },
     {
       "id": "d-run",
@@ -580,7 +598,9 @@
           "by": "learner",
           "start": "ground"
         }
-      ]
+      ],
+      "unit": "d",
+      "method": "predict-observe-explain"
     },
     {
       "id": "d-result",
@@ -599,7 +619,9 @@
           "id": "d-result-2",
           "text": "Notice D didn't fix the gap. At rest the speed is zero, so D adds nothing."
         }
-      ]
+      ],
+      "unit": "d",
+      "method": "predict-observe-explain"
     },
     {
       "id": "i-probe",
@@ -636,7 +658,9 @@
             }
           ]
         }
-      ]
+      ],
+      "unit": "i",
+      "method": "predict-observe-explain"
     },
     {
       "id": "i-commit",
@@ -647,7 +671,9 @@
           "id": "i-commit-1",
           "text": "Got it. Here's the rule that remembers."
         }
-      ]
+      ],
+      "unit": "i",
+      "method": "predict-observe-explain"
     },
     {
       "id": "i-reveal",
@@ -672,7 +698,9 @@
         "correct": "Yes: a rule that remembers how long the gap has lasted.",
         "incorrect": "A stronger P or D still sees only the gap now, or the speed now. To notice 'too low for a while' the rule has to remember.",
         "unsure": "That's fine. To notice 'too low for a while' the rule has to remember the gap."
-      }
+      },
+      "unit": "i",
+      "method": "predict-observe-explain"
     },
     {
       "id": "i-run",
@@ -694,7 +722,9 @@
           "by": "learner",
           "start": "ground"
         }
-      ]
+      ],
+      "unit": "i",
+      "method": "predict-observe-explain"
     },
     {
       "id": "i-result",
@@ -723,7 +753,9 @@
           "id": "i-result-3",
           "text": "Now the memory is doing the holding, so the gap can be zero."
         }
-      ]
+      ],
+      "unit": "i",
+      "method": "predict-observe-explain"
     },
     {
       "id": "too-much-i",
@@ -997,7 +1029,9 @@
             }
           ]
         }
-      ]
+      ],
+      "unit": "teach-back",
+      "method": "retrieval-teach-back"
     },
     {
       "id": "teach-back-compare",
@@ -1023,7 +1057,9 @@
         "limits": [
           "a self-check in prepared mode; Aili grades a typed answer only in live mode"
         ]
-      }
+      },
+      "unit": "teach-back",
+      "method": "retrieval-teach-back"
     },
     {
       "id": "limits",

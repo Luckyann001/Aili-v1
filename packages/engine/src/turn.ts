@@ -4,7 +4,8 @@ import type { Registry, Shortlist } from "./capabilities";
 import { shortlist } from "./capabilities";
 import { dropStrayActionFields, EXPLAIN_WITHOUT_CHECK, levelFromReply, NARRATION_SPLIT_MAX_SEGMENTS, normalizeActionBinding, salvageProbeQuestion, supplyLevelQuestion, splitLongNarration, substituteGuideQuestion, toWirePaths, validateDirectorResponse } from "./director";
 import { givesBack, reoffersOpenQuestion, validatePedagogy } from "./pedagogy";
-import { ReplyClassification, type AiConfig, type RuntimeModel, type TeachingState } from "@aili/schemas";
+import { ReplyClassification, type AiConfig, type RuntimeModel, type MethodId, type TeachingState } from "@aili/schemas";
+import { evidenceFromTeaching, logOutcomes, methodMoveError, selectMethod } from "./methods";
 import { applyLearnerReply, applyResponse, fillTeachBackReading, OPEN_QUESTION_REOFFERED, selectSceneForConcept, unsupportedAttributions } from "./teaching";
 import { PROMPT_BUDGET_TOKENS } from "./prompt";
 import { RUNNABLE_SOLVERS } from "./beats";
@@ -85,6 +86,8 @@ export interface DirectorRequest {
   repair?: { errors: string[]; previous: unknown };
   /** The teaching state after the learner's reply (open predictions, open items, waivers, the last prompt). */
   teaching?: TeachingState;
+  /** The teaching method the selector chose for this turn (V1 part 3), with its reason. */
+  method?: { id: MethodId; why: string };
   /** The router flagged that the learner wants a direct answer this turn (shown to the director). */
   direct_answer?: boolean;
   /**
@@ -392,6 +395,11 @@ export class TurnSession {
     // What the reply changes (a prediction's guess, a waiver acknowledged): pending until the turn completes.
     const today = (this.opts.today ?? (() => new Date().toISOString().slice(0, 10)))();
     const teaching = applyLearnerReply({ ...EMPTY_TEACHING, ...before.teaching }, c, today, superseded, isClarification(input.text));
+    // The method selector (V1 part 3): which method this turn teaches by, from the session's evidence.
+    const session = this.opts.meter?.sessionId ?? "session";
+    const nowIso = new Date().toISOString();
+    const concept = this.opts.concepts.find((x) => sl.concepts.includes(x)) ?? this.opts.concepts[0];
+    const choice = concept ? selectMethod(evidenceFromTeaching(teaching, history.learner_level, session, nowIso), concept, nowIso, session) : null;
     // A source the learner named that is not in the library (spec A8, A10: "I can't verify that").
     const asked = c.asks_for_source?.toLowerCase();
     const listed = asked ? reg.sources.some((s) => s.title.toLowerCase().includes(asked) || asked.includes(s.title.toLowerCase())) : true;
@@ -399,6 +407,11 @@ export class TurnSession {
 
     // Director, then the checks; one repair attempt (with the errors fed back) if the checks fail.
     // Provider attempts are metered as they end (onAttempt); a director without them reports one usage.
+    // The move must fit the method chosen (V1 part 3); a safety turn or a direct answer is never held back.
+    const methodErrors = (x: { move: string; safety?: boolean }) => {
+      const e = choice ? methodMoveError(x.move, choice.method, !!x.safety || c.wants_direct_answer) : null;
+      return e ? [e] : [];
+    };
     const meterReply = (reply: DirectorReply | DirectorCallFailed) => {
       if (!(reply instanceof DirectorCallFailed) && !reply.attempts && reply.usage) meterUsage(reply.usage);
     };
@@ -407,7 +420,7 @@ export class TurnSession {
       let pending: Promise<DirectorReply> | undefined;
       try {
         pending = this.opts.director.respond(
-          { request_id: turn_id, state_rev: rev, shortlist: sl, history, teaching, direct_answer: c.wants_direct_answer, active_scene: before.activeScene, learner_text: input.text, deadline_ms: deadline, onAttempt: (a) => meterUsage(a.usage), ...(repair ? { repair } : {}) },
+          { request_id: turn_id, state_rev: rev, shortlist: sl, history, teaching, ...(choice ? { method: { id: choice.method, why: choice.why } } : {}), direct_answer: c.wants_direct_answer, active_scene: before.activeScene, learner_text: input.text, deadline_ms: deadline, onAttempt: (a) => meterUsage(a.usage), ...(repair ? { repair } : {}) },
           abort.signal,
         );
         const reply = await withTimeout(pending, remaining(), abort.signal);
@@ -457,10 +470,10 @@ export class TurnSession {
       if (!v.response) {
         // The teaching rules too, on the validator's lenient copy, so one repair lists every problem.
         const errors = toWirePaths(v.errors, bound.paths);
-        if (v.candidate) for (const e of validatePedagogy(v.candidate, history, teaching, pedagogyContext)) if (!errors.includes(e)) errors.push(e);
+        if (v.candidate) for (const e of [...validatePedagogy(v.candidate, history, teaching, pedagogyContext), ...methodErrors(v.candidate)]) if (!errors.includes(e)) errors.push(e);
         return { reason: "validation", errors, warnings };
       }
-      const p = validatePedagogy(v.response, history, teaching, pedagogyContext);
+      const p = [...validatePedagogy(v.response, history, teaching, pedagogyContext), ...methodErrors(v.response)];
       // A re-offer of the open question is allowed, and always visible (Lucky's decision 2026-10-13).
       if (reoffersOpenQuestion(v.response, history, teaching)) warnings.push(`${OPEN_QUESTION_REOFFERED} (${v.response.prompt!.kind}): "${v.response.prompt!.text}"`);
       if (p.length) return { reason: "pedagogy", errors: toWirePaths(p, bound.paths), warnings };
@@ -574,7 +587,7 @@ export class TurnSession {
       ...(stageSettings ? { stageSettings } : {}),
       ...(after.previous ? { previousScene: after.previous } : {}),
       lastTurn: { rev, ...(before.previousScene ? { startPrevious: before.previousScene } : {}), ...(before.activeScene ? { startScene: before.activeScene } : {}), ...(before.highlightedPart ? { startHighlight: before.highlightedPart } : {}), ...(before.stageSettings ? { startSettings: before.stageSettings } : {}), segments: r.narration.map((n) => n.id), actions: r.actions },
-      teaching: applyResponse(teaching, r, ailiTurnNumber, today, safetyCritical, sl.readings.find((x) => x.id === r.reading)?.teaches ?? []),
+      teaching: withMethodLog(applyResponse(teaching, r, ailiTurnNumber, today, safetyCritical, sl.readings.find((x) => x.id === r.reading)?.teaches ?? []), choice && concept ? { turn: ailiTurnNumber, concept, method: choice.method, rule: choice.rule, why: choice.why, move: r.move, outcome: null } : null),
     };
     if (rev !== this.rev) return;
     this.state = next;
@@ -661,6 +674,12 @@ export function bindToStage(r: DirectorResponse, scenes: ReadonlyArray<StageScen
     return { ...c, inputs: used };
   });
   return { r: { ...r, calc_requests }, warnings, ids };
+}
+
+/** Appends this turn's method decision and fills in the outcomes earlier decisions now have. */
+function withMethodLog(t: TeachingState, d: NonNullable<TeachingState["method_log"]>[number] | null): TeachingState {
+  const log = [...(t.method_log ?? []), ...(d ? [d] : [])];
+  return log.length ? { ...t, method_log: logOutcomes(log, t) } : t;
 }
 
 export function reconcileShown(state: SessionState, shownThrough: string | null, rev?: number, scenes?: ReadonlyArray<StageScene>): SessionState {

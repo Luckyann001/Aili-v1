@@ -103,7 +103,9 @@
             }
           ]
         }
-      ]
+      ],
+      "unit": "effort",
+      "method": "predict-observe-explain"
     },
     {
       "id": "commit",
@@ -114,7 +116,9 @@
           "id": "commit-1",
           "text": "Got it. Let's test your guess."
         }
-      ]
+      ],
+      "unit": "effort",
+      "method": "predict-observe-explain"
     },
     {
       "id": "reveal",
@@ -159,7 +163,9 @@
         "limits": [
           "Says nothing about how long you can hold it or how tired your arm gets"
         ]
-      }
+      },
+      "unit": "effort",
+      "method": "predict-observe-explain"
     },
     {
       "id": "link",
@@ -202,7 +208,9 @@
         "limits": [
           "This picture is a placeholder, not a real servo or a real arm"
         ]
-      }
+      },
+      "unit": "robot-arm",
+      "method": "analogy"
     },
     {
       "id": "check",

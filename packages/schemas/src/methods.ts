@@ -1,16 +1,15 @@
 import { z } from "zod";
 import { ConceptId } from "./base";
 import { BeatKind, Move } from "./beats";
+import { MethodId } from "./methodId";
 import { KebabId } from "./scene";
+
+export { MethodId } from "./methodId";
 
 // The method selector (V1 part 3, docs/aili-vision.md "How Aili teaches"): teaching methods chosen
 // from evidence of how the learner is doing, never from a declared "learning style". The evidence
 // keeps apart what the learner SAID, what was OBSERVED and what Aili INFERRED (CLAUDE.md learner
 // memory), so a learner can inspect, correct and delete each kind.
-
-/** The six V1 templates (more come after the first beta). */
-export const MethodId = z.enum(["worked-example", "predict-observe-explain", "analogy", "self-explanation", "error-analysis", "retrieval-teach-back"]);
-export type MethodId = z.infer<typeof MethodId>;
 
 const IsoTime = z.string().datetime({ offset: true });
 

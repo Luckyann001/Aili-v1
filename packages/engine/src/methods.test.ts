@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { LearnerEvidence, type Attempt } from "@aili/schemas";
-import { FAST_MS, mastered, selectMethod, validateTemplates } from "./methods";
+import { evidenceFromTeaching, FAST_MS, logOutcomes, mastered, methodMoveError, selectMethod, validateTemplates } from "./methods";
 
 // The method selector (V1 part 3): the six templates, and the first rules as a pure function.
 
@@ -32,9 +32,9 @@ describe("the six templates", () => {
 });
 
 describe("the first rules", () => {
-  it("a true beginner with nothing on this idea: a worked example", () => {
-    expect(pick(ev())).toMatchObject({ method: "worked-example", rule: "beginner" });
+  it("a true beginner (who said so) with nothing on this idea: a worked example; no level said is not a beginner", () => {
     expect(pick(ev({ said: [{ source: "said", at: NOW, level: "beginner" }] }))).toMatchObject({ method: "worked-example", rule: "beginner" });
+    expect(pick(ev())).toMatchObject({ method: "predict-observe-explain", rule: "default" });
   });
   it("some knowledge: predict, observe, explain", () => {
     expect(pick(ev({ said: [{ source: "said", at: NOW, level: "some_knowledge" }] }))).toMatchObject({ method: "predict-observe-explain", rule: "default" });
@@ -80,5 +80,24 @@ describe("mastery", () => {
     expect(mastered(ev({ observed: [t("s1"), t("s1")] }), C)).toBe(false);
     expect(mastered(ev({ observed: [t("s1"), t("s2")] }), C)).toBe(true);
     expect(mastered(ev({ observed: [t("s1"), at("2026-11-04T09:00:00Z", { kind: "check", session: "s2" })] }), C)).toBe(false);
+  });
+});
+
+describe("the selector in live turns", () => {
+  it("a move must fit the method; a safety turn never fails on the method", () => {
+    expect(methodMoveError("probe", "worked-example", false)).toBe('move "probe" does not fit the teaching method chosen for this turn, worked-example (allowed: explain, review, assign, answer, hold)');
+    expect(methodMoveError("probe", "worked-example", true)).toBeNull();
+    expect(methodMoveError("explain", "worked-example", false)).toBeNull();
+  });
+  it("the session's evidence comes from predictions with an outcome, and the level the learner gave", () => {
+    const t = { predictions: [{ id: "p1", concept: C, turn: 2, choices: [], guess: "x", status: "revealed", outcome: "not_as_predicted" }, { id: "p2", concept: C, turn: 3, choices: [], guess: null, status: "open" }], open_items: [], waivers: [], analogies_used: [], safety_acks: [], pending_teach_back: null, evidence: [], debate: { active: false, rounds: 0 } } as never;
+    const e = evidenceFromTeaching(t, "true_beginner", "s1", NOW);
+    expect(e.observed.map((a) => a.correct)).toEqual([false]);
+    expect(e.said).toEqual([{ source: "said", at: NOW, level: "beginner" }]);
+  });
+  it("a decision's outcome is filled in once a later prediction on its concept resolves", () => {
+    const t = { predictions: [{ id: "p1", concept: C, turn: 2, choices: [], guess: "x", status: "revealed", outcome: "as_predicted" }] } as never;
+    const log = [{ turn: 2, concept: C, method: "predict-observe-explain" as const, rule: "default", why: "…", move: "probe", outcome: null }, { turn: 3, concept: C, method: "analogy" as const, rule: "default", why: "…", move: "explain", outcome: null }];
+    expect(logOutcomes(log, t).map((d) => d.outcome)).toEqual(["correct", null]);
   });
 });

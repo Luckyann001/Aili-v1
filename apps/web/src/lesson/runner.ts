@@ -4,6 +4,8 @@
 // stay in this session only (no database, no network). Stale-event rule as elsewhere: every event
 // carries the revision it was started under; a stop, a restart or a resume bumps the revision.
 
+import type { MethodId } from "@aili/schemas";
+
 export interface Choice {
   id: string;
   label: string;
@@ -26,6 +28,10 @@ export interface BeatDef {
   actions?: Array<{ type: string; [k: string]: unknown }>;
   feedback?: FeedbackDef;
   explanation?: { title: string; body: string; assumptions: string[]; limits: string[] };
+  /** The method selector's unit and method (V1 part 3): see Beat in @aili/schemas. */
+  concepts?: string[];
+  unit?: string;
+  method?: MethodId;
 }
 
 export type LessonStatus = "idle" | "playing" | "awaiting" | "stopped" | "done";
@@ -46,6 +52,8 @@ export interface LessonState {
    * changes meanwhile.
    */
   pause: { beatIndex: number; line: number } | null;
+  /** The method each unit is taught by in this run, as the selector decided (V1 part 3). */
+  methods: Record<string, MethodId>;
 }
 
 export type LessonEvent =
@@ -58,10 +66,26 @@ export type LessonEvent =
   | { type: "dropPause" }
   | { type: "resume" }
   /** The player has carried on from the pause: it is used up. */
-  | { type: "resumed" };
+  | { type: "resumed" }
+  /** The selector decided a unit's method: the lesson plays that unit's beats for it from here. */
+  | { type: "chooseMethod"; rev: number; unit: string; method: MethodId };
 
 export const NOT_SURE = "not-sure";
-export const initialLesson: LessonState = { status: "idle", beatIndex: 0, rev: 0, choices: null, answers: {}, answerFeedback: null, pause: null };
+export const initialLesson: LessonState = { status: "idle", beatIndex: 0, rev: 0, choices: null, answers: {}, answerFeedback: null, pause: null, methods: {} };
+
+/** Whether beat `i` plays: no unit, or its unit's chosen method (its first method until one is chosen). */
+export function plays(beats: readonly BeatDef[], i: number, methods: Record<string, MethodId>): boolean {
+  const b = beats[i]!;
+  if (!b.unit) return true;
+  const first = beats.find((x) => x.unit === b.unit)!.method;
+  return b.method === (methods[b.unit] ?? first);
+}
+
+/** The next beat that plays after `i`, or -1 at the end. */
+export function nextBeat(beats: readonly BeatDef[], i: number, methods: Record<string, MethodId>): number {
+  for (let j = i + 1; j < beats.length; j++) if (plays(beats, j, methods)) return j;
+  return -1;
+}
 
 export const choicesOf = (beat: BeatDef): Choice[] | null =>
   ((beat.actions ?? []).find((a) => a.type === "show_choices")?.choices as Choice[] | undefined) ?? null;
@@ -77,15 +101,16 @@ export function feedbackText(fb: FeedbackDef, answer: string | undefined): strin
 export function lessonReducer(beats: readonly BeatDef[], s: LessonState, e: LessonEvent): LessonState {
   switch (e.type) {
     case "start":
-      return { status: "playing", beatIndex: 0, rev: s.rev + 1, choices: null, answers: {}, answerFeedback: null, pause: null };
+      return { status: "playing", beatIndex: 0, rev: s.rev + 1, choices: null, answers: {}, answerFeedback: null, pause: null, methods: {} };
 
     case "beatEnded": {
       if (e.rev !== s.rev || e.beatIndex !== s.beatIndex || s.status !== "playing") return s;
       const beat = beats[s.beatIndex]!;
       const choices = choicesOf(beat);
       if (choices) return { ...s, status: "awaiting", choices };
-      if (s.beatIndex >= beats.length - 1) return { ...s, status: "done", pause: null };
-      return { ...s, beatIndex: s.beatIndex + 1, answerFeedback: null, pause: null };
+      const next = nextBeat(beats, s.beatIndex, s.methods);
+      if (next < 0) return { ...s, status: "done", pause: null };
+      return { ...s, beatIndex: next, answerFeedback: null, pause: null };
     }
 
     case "choose": {
@@ -93,14 +118,15 @@ export function lessonReducer(beats: readonly BeatDef[], s: LessonState, e: Less
       const beat = beats[s.beatIndex]!;
       const answers = { ...s.answers, [beat.id]: e.choice };
       const own = beat.feedback?.about === beat.id ? feedbackText(beat.feedback, e.choice) : null;
-      const last = s.beatIndex >= beats.length - 1;
+      const next = nextBeat(beats, s.beatIndex, s.methods);
+      const last = next < 0;
       return {
         ...s,
         answers,
         choices: null,
         answerFeedback: own,
         status: last ? "done" : "playing",
-        beatIndex: last ? s.beatIndex : s.beatIndex + 1,
+        beatIndex: last ? s.beatIndex : next,
         rev: s.rev + 1, // the answer is new learner input: anything still queued is stale
         pause: null,
       };
@@ -123,6 +149,15 @@ export function lessonReducer(beats: readonly BeatDef[], s: LessonState, e: Less
 
     case "resumed":
       return s.pause ? { ...s, pause: null } : s;
+
+    case "chooseMethod": {
+      if (e.rev !== s.rev || s.status !== "playing" || s.methods[e.unit]) return s;
+      const methods = { ...s.methods, [e.unit]: e.method };
+      // On the unit's first beat: if that beat is not the chosen method's, go to the chosen method's first.
+      if (plays(beats, s.beatIndex, methods)) return { ...s, methods };
+      const first = beats.findIndex((b) => b.unit === e.unit && b.method === e.method);
+      return first < 0 ? s : { ...s, methods, beatIndex: first, rev: s.rev + 1 };
+    }
   }
 }
 

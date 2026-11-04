@@ -1,6 +1,7 @@
 import { create } from "zustand";
 import { initialLesson, lessonReducer, type BeatDef, type LessonEvent, type LessonState } from "./runner";
 import type { LessonId } from "./lessons";
+import { recordAnswer } from "./methodLog";
 
 export interface LessonStore extends LessonState {
   beats: BeatDef[] | null;
@@ -30,6 +31,9 @@ export interface LessonStore extends LessonState {
   dispatch: (e: LessonEvent) => void;
 }
 
+/** When the open question's choices appeared (for how long an answer took). */
+let choicesShownAt: number | null = null;
+
 // Session only: predictions and answers live here, not in a database and not on the network.
 export const useLesson = create<LessonStore>()((set) => ({
   ...initialLesson,
@@ -52,6 +56,9 @@ export const useLesson = create<LessonStore>()((set) => ({
       if (!s.beats) return {};
       const next = lessonReducer(s.beats, s, e);
       if (next === s) return {};
+      // The method selector's evidence (V1 part 3): each answer, how long it took, as the outcome of its unit.
+      if (e.type === "choose" && s.lessonId) recordAnswer(s.lessonId, s.beats, s.beats[s.beatIndex]!, e.choice, Date.now() - (choicesShownAt ?? Date.now()));
+      choicesShownAt = next.status === "awaiting" && s.status !== "awaiting" ? Date.now() : next.status === "awaiting" ? choicesShownAt : null;
       // A new start, a stop or an answer ends any wait for Run (a stale wait never resumes the lesson).
       return e.type === "start" ? { ...next, gauge: false, revealDone: false, awaitingRun: false, runBaseline: null } : { ...next, awaitingRun: false };
     }),

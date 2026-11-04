@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { ConceptId } from "./base";
+import { MethodId } from "./methodId";
 import { KebabId } from "./scene";
 
 // Scripted beats (prepared demo, not live AI) and the validated actions they are made of.
@@ -115,6 +116,13 @@ export const Beat = z
     actions: z.array(Action).default([]),
     feedback: Feedback.optional(),
     explanation: Explanation.optional(),
+    /**
+     * The method selector (V1 part 3): a unit is the run of beats that teaches one idea one way; beats
+     * of the same unit with another method are an alternative the runner plays instead when the
+     * selector chooses that method. Absent: the beat is played as it is.
+     */
+    unit: KebabId.optional(),
+    method: MethodId.optional(),
   })
   .strict();
 export type Beat = z.infer<typeof Beat>;

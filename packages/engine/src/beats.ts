@@ -41,6 +41,43 @@ export function validateBeats(raw: unknown, ctx: BeatContext): { script: BeatScr
     return { script: null, errors: parsed.error.issues.map((i) => `${i.path.join(".") || "(script)"}: ${i.message}`) };
   }
   const script = parsed.data;
+  const { paths, errors } = methodPaths(script.beats);
+  // Each way the lesson can play (its default, and each alternative method swapped in) is checked whole.
+  for (const p of paths) for (const e of checkPath(p.beats, ctx)) errors.push(p.label ? `${e} (when ${p.label})` : e);
+  return { script: errors.length ? null : script, errors: [...new Set(errors)] };
+}
+
+type Beat = BeatScript["beats"][number];
+
+/**
+ * The method selector's alternatives (V1 part 3): a unit's beats are contiguous; its default method is
+ * its first beat's; each other method's beats are one contiguous run. Returns every way the lesson can
+ * play: the default (alternatives left out), and the default with each alternative in its unit's place.
+ */
+export function methodPaths(beats: readonly Beat[]): { paths: Array<{ label: string | null; beats: Beat[] }>; errors: string[] } {
+  const errors: string[] = [];
+  const units = new Map<string, { first: number; last: number; methods: string[] }>();
+  beats.forEach((b, i) => {
+    if (!b.unit) return;
+    if (!b.method) errors.push(`beat ${b.id}: a beat in unit "${b.unit}" names its method`);
+    const u = units.get(b.unit);
+    if (!u) return void units.set(b.unit, { first: i, last: i, methods: [b.method ?? ""] });
+    if (u.last !== i - 1) errors.push(`beat ${b.id}: unit "${b.unit}" is split; its beats must be together`);
+    if (u.methods.at(-1) !== b.method) {
+      if (u.methods.includes(b.method ?? "")) errors.push(`beat ${b.id}: unit "${b.unit}" has its ${b.method} beats in two places`);
+      u.methods.push(b.method ?? "");
+    }
+    u.last = i;
+  });
+  const defaultOf = (unit: string) => units.get(unit)!.methods[0];
+  const keep = (b: Beat, swap?: { unit: string; method: string }) => !b.unit || b.method === (swap && b.unit === swap.unit ? swap.method : defaultOf(b.unit));
+  const paths = [{ label: null as string | null, beats: beats.filter((b) => keep(b)) }];
+  for (const [unit, u] of units) for (const method of u.methods.slice(1)) paths.push({ label: `unit ${unit} is taught by ${method}`, beats: beats.filter((b) => keep(b, { unit, method })) });
+  return { paths, errors };
+}
+
+function checkPath(beats: readonly Beat[], ctx: BeatContext): string[] {
+  const script = { beats };
   const errors: string[] = [];
   const byId = new Map(ctx.scenes.map((s) => [s.id, s]));
   let scene: SceneManifest | undefined;
@@ -161,5 +198,5 @@ export function validateBeats(raw: unknown, ctx: BeatContext): { script: BeatScr
     }
   });
 
-  return { script: errors.length ? null : script, errors };
+  return errors;
 }

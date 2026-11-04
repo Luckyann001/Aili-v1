@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { MethodId } from "./methodId";
 import { ConceptId } from "./base";
 import { Move } from "./beats";
 
@@ -157,6 +158,18 @@ export const TeachingState = z
       .optional(),
     /** A debate in progress (spec A7): how many rounds so far. */
     debate: z.object({ active: z.boolean(), rounds: z.number().int().nonnegative() }).strict().default({ active: false, rounds: 0 }),
+    /**
+     * The method selector's decisions in this session (V1 part 3), each with its rule, reason, the move
+     * the professor made under it and, once the learner's prediction resolved, the outcome. Inferred,
+     * never what the learner said.
+     */
+    method_log: z
+      .array(
+        z
+          .object({ turn: z.number().int().positive(), concept: z.string().min(1), method: MethodId, rule: z.string().min(1), why: z.string().min(1), move: z.string().min(1), outcome: z.enum(["correct", "incorrect", "unsure"]).nullable() })
+          .strict(),
+      )
+      .optional(),
     /** Safety-critical items the learner was asked to acknowledge (a flagged reading, for example). */
     safety_acks: z
       .array(z.object({ ref: z.string().min(1), turn: z.number().int().positive(), acknowledged: z.object({ by: z.literal("learner"), on: z.string() }).strict().nullable() }).strict())

@@ -1,4 +1,4 @@
-import { MethodTemplate, MOVES_FOR_KIND, type Attempt, type LearnerEvidence, type MethodId } from "@aili/schemas";
+import { MethodTemplate, MOVES_FOR_KIND, type Attempt, type LearnerEvidence, type MethodId, type TeachingState } from "@aili/schemas";
 
 // The method selector (V1 part 3, docs/aili-vision.md): which teaching method to use next for a
 // concept, from evidence of how the learner is doing, never a declared learning style. Simple rules
@@ -89,9 +89,9 @@ export function selectMethod(e: LearnerEvidence, concept: string, now: string, s
   // 4. Confused or frustrated (said so): something concrete first.
   if (frustrated) return { method: "analogy", transfer: false, rule: "confused", why: "Said it's frustrating: a familiar picture first." };
 
-  // 5. A true beginner with nothing on this idea yet: a worked example before any prediction.
-  if (!mine.length && (level === undefined || level === "beginner"))
-    return { method: "worked-example", transfer: false, rule: "beginner", why: level ? "New to this, and said so: a solved example first." : "Nothing on this idea yet and no level given: a solved example first." };
+  // 5. A true beginner (who said so) with nothing on this idea yet: a worked example before any prediction.
+  // An unstated level is not "beginner": the professor may still ask (the level question is a probe).
+  if (!mine.length && level === "beginner") return { method: "worked-example", transfer: false, rule: "beginner", why: "New to this, and said so: a solved example first." };
 
   // 6. Correct but maybe a guess (low confidence, or "Not sure" before): explain why it works.
   const confidence = [...e.said].reverse().find((s) => s.confidence?.concept === concept)?.confidence?.level;
@@ -110,4 +110,44 @@ export function selectMethod(e: LearnerEvidence, concept: string, now: string, s
 export function mastered(e: LearnerEvidence, concept: string): boolean {
   const sessions = new Set(e.observed.filter((a) => a.concept === concept && a.kind === "transfer" && a.correct === true).map((a) => a.session));
   return sessions.size >= 2;
+}
+
+/**
+ * The moves each method allows a live turn (V1 part 3). Answer and hold are always allowed (a direct
+ * question, a learner who wants to stop), and a safety turn is never held back by the method.
+ */
+export const METHOD_MOVES: Record<MethodId, readonly string[]> = {
+  "worked-example": ["explain", "review", "assign", "answer", "hold"],
+  "predict-observe-explain": ["probe", "explain", "challenge", "demand_evidence", "debate", "review", "assign", "teach_back", "answer", "hold"],
+  analogy: ["explain", "probe", "review", "assign", "answer", "hold"],
+  "self-explanation": ["teach_back", "probe", "explain", "review", "answer", "hold"],
+  "error-analysis": ["explain", "probe", "challenge", "review", "answer", "hold"],
+  "retrieval-teach-back": ["probe", "teach_back", "review", "explain", "answer", "hold"],
+};
+
+/** An error when a live turn's move does not fit the method chosen for it; none for a safety turn. */
+export function methodMoveError(move: string, method: MethodId, safety: boolean): string | null {
+  if (safety || METHOD_MOVES[method].includes(move)) return null;
+  return `move "${move}" does not fit the teaching method chosen for this turn, ${method} (allowed: ${METHOD_MOVES[method].join(", ")})`;
+}
+
+/**
+ * The live session's evidence (observed only, from the server's teaching state): each prediction that
+ * has an outcome is an answer; the learner's stated level is what they said. No timings yet.
+ */
+export function evidenceFromTeaching(t: TeachingState, level: string, session: string, now: string): LearnerEvidence {
+  const observed: Attempt[] = t.predictions
+    .filter((p) => p.outcome)
+    .map((p) => ({ source: "observed", at: now, concept: p.concept, kind: "prediction", correct: p.outcome === "as_predicted" ? true : p.outcome === "not_as_predicted" ? false : null, ms_to_answer: 60_000, hints: 0, session }));
+  const said = level === "true_beginner" ? [{ source: "said" as const, at: now, level: "beginner" as const }] : level === "some_knowledge" ? [{ source: "said" as const, at: now, level: "some_knowledge" as const }] : [];
+  return { observed, said, inferred: [], sessions: [{ id: session, started: now }] };
+}
+
+/** The log's open outcomes, from predictions that have resolved since (correct, incorrect, unsure). */
+export function logOutcomes(log: NonNullable<TeachingState["method_log"]>, t: TeachingState): NonNullable<TeachingState["method_log"]> {
+  return log.map((d) => {
+    if (d.outcome) return d;
+    const p = [...t.predictions].reverse().find((x) => x.concept === d.concept && x.turn >= d.turn && x.outcome);
+    return p ? { ...d, outcome: p.outcome === "as_predicted" ? "correct" : p.outcome === "not_as_predicted" ? "incorrect" : "unsure" } : d;
+  });
 }
