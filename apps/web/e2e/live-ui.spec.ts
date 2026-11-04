@@ -183,11 +183,14 @@ test.describe("live mode (demo mode A), browser side, mocked server", () => {
 
   test("with reduced motion the welcome goes at once", async ({ page }) => {
     await page.emulateMedia({ reducedMotion: "reduce" });
-    await openLive(page, [ON_TOPIC]);
+    const sent = await openLive(page, [ON_TOPIC]);
     const seconds = await welcome(page).evaluate((el) => Math.max(...getComputedStyle(el).transitionDuration.split(",").map(parseFloat)));
     expect(seconds).toBeLessThan(0.01); // the reduced-motion tokens
+    // Typed only once the page is hydrated (the 3D view is ready: client only), so the Enter is never lost.
+    await expect(page.locator('[data-viewer="ready"]')).toBeVisible({ timeout: 20000 });
     await box(page, "What do you want to learn?").fill("teach me robotics");
     await page.keyboard.press("Enter");
+    await expect.poll(() => sent.length, { timeout: 10000 }).toBe(1);
     // "At once" is the zero transition above; here, wait for the state (a 200 ms deadline was flaky on a
     // busy tablet run, when the send itself took longer than that).
     await expect(welcome(page)).toHaveCount(0);

@@ -235,8 +235,11 @@ test.describe("consent before the microphone", () => {
   });
 
   test("with a saved yes for this mode, the mic starts straight away", async ({ page }) => {
-    await installVoiceFakes(page, { recognition: "downloadable", listenMs: 2000, consent: { choice: "voice", mode: "online" } });
+    // Long enough a listen to be seen on a busy run (it was 2 s, and a loaded tablet run missed it).
+    await installVoiceFakes(page, { recognition: "downloadable", listenMs: 10000, consent: { choice: "voice", mode: "online" } });
     await page.goto("/learn?lesson=lever");
+    // Pressed only once the page is hydrated (the lesson's chips are there), so the press is never lost.
+    await expect(page.getByRole("group", { name: "Lesson" })).toBeVisible({ timeout: 20000 });
     await voiceBtn(page).click();
     await expect(dialog(page)).toHaveCount(0);
     await expect(status(page)).toHaveText("Listening (online speech service)");
