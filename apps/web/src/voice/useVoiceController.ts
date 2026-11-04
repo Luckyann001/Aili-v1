@@ -12,8 +12,10 @@ import {
   type RecognitionHandle,
   type RecognitionMode,
 } from "./recognition";
-import { PREPARED_CHIPS, PREPARED_REPLY, THINKING_MS } from "./script";
-import { cancelSpeech, speakSegment } from "./speech";
+import { GREETED_KEY, GREETING_LINES, PREPARED_CHIPS, PREPARED_REPLY, THINKING_MS } from "./script";
+import { readLocal, writeLocal } from "./localValue";
+import { cancelSpeech, isSpeechOutputSupported, speakSegment } from "./speech";
+import { detectOutput } from "./speechOutput";
 import type { Progress } from "./cueScheduler";
 import { useVoice } from "./store";
 
@@ -87,7 +89,9 @@ export function useVoiceController(opts: {
       const onProgress = meta?.onLine?.(seq) ?? undefined;
       if (useVoice.getState().rev !== rev) return;
       s.dispatch({ type: "speak", rev, seq, text: lines[seq]!, source: meta?.source, parts: meta?.parts?.[seq] });
-      cancelSegment.current = speakSegment(lines[seq]!, { muted: getMuted(), lang, onDone: () => step(seq + 1), onProgress });
+      // Prepared lines are synthesized once and cached; live replies each time (the provider voice).
+      const kind = meta?.source === "live" ? "live" : "prepared";
+      cancelSegment.current = speakSegment(lines[seq]!, { muted: getMuted(), lang, onDone: () => step(seq + 1), onProgress, kind });
     };
     step(0);
     },
@@ -186,6 +190,8 @@ export function useVoiceController(opts: {
     [onTranscript, stopEverything],
   );
 
+  /** The press handler itself, for the greeting to hand on to once it has been said. */
+  const pressRef = useRef<(() => Promise<void>) | null>(null);
   /** The voice button / Space: start (asking consent if needed), or stop when busy. */
   const press = useCallback(async () => {
     const s = useVoice.getState();
@@ -194,6 +200,12 @@ export function useVoiceController(opts: {
       return;
     }
     if (s.status === "error") s.dispatch({ type: "reset" });
+    // The first tap in this browser: Aili greets the learner by voice, then listens (a second tap skips it).
+    if (readLocal(GREETED_KEY) !== "1") {
+      writeLocal(GREETED_KEY, "1");
+      say(GREETING_LINES, () => void pressRef.current?.(), { source: "prepared" });
+      return;
+    }
     if (!isRecognitionSupported()) {
       s.setHint({ text: UNSUPPORTED_TEXT, kind: "info" });
       onUnsupported();
@@ -203,7 +215,13 @@ export function useVoiceController(opts: {
     useVoice.getState().setMode(mode);
     if (consentCovers(getConsent(), mode)) startListening(mode);
     else askConsent(mode);
-  }, [askConsent, interrupt, onUnsupported, startListening]);
+  }, [askConsent, interrupt, onUnsupported, startListening, say]);
+  useEffect(() => {
+    pressRef.current = press;
+  }, [press]);
+
+  // Which voice Aili speaks with (a provider when configured, else the browser's): asked once.
+  useEffect(() => void detectOutput(isSpeechOutputSupported()), []);
 
   // Leaving the page (or Next hiding the route) stops speech and drops anything queued.
   useEffect(() => () => interrupt(), [interrupt]);

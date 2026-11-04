@@ -51,6 +51,9 @@ export const SpeechConfig = z
     /** Terms the speech-to-text check (and later, live recognition) is prompted with. */
     keyterms: z.array(z.string().min(1)).max(100),
     candidates: z.object({ tts: z.array(TtsCandidate), stt: z.array(SttCandidate) }).strict(),
+    /** Seconds of provider voice one session may use (synthesized, not cached); past it, the browser's voice. */
+    session_limit_seconds: z.number().int().positive(),
+    session_limit_status: z.string().min(1),
     /** The most that one run of the sample or check scripts may spend, all providers together. */
     sample_cap_micro_usd: MicroUsd,
     sample_cap_status: z.string().min(1),

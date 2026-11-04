@@ -38,3 +38,6 @@ apps/web/public/assets/
 
 # blind voice pick and term check output (V1 part 2): audio, the blind key, reports
 voice-samples/
+
+# synthesized prepared lines (V1 part 2: each prepared line is synthesized once)
+.speech-cache/

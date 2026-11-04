@@ -13,6 +13,8 @@ export interface FakeOptions {
   /** Send a "word" boundary event for each word, spread over speakMs (as Chrome's voices do). */
   wordEvents?: boolean;
   consent?: { choice: "voice" | "text"; mode: "on-device" | "online" };
+  /** False: this browser has not heard Aili's greeting yet (the first mic tap plays it). Default: heard. */
+  greeted?: boolean;
 }
 
 export interface FakeLog {
@@ -40,6 +42,7 @@ export async function installVoiceFakes(page: Page, opts: FakeOptions = {}) {
     };
 
     if (o.consent) localStorage.setItem("aili.voice.consent", JSON.stringify({ ...o.consent, at: "test" }));
+    if (o.greeted !== false) localStorage.setItem("aili.voice.greeted", "1");
 
     const w = window as unknown as Record<string, unknown>;
     if (o.recognition === "none") {

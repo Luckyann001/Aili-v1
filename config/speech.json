@@ -15,6 +15,8 @@
       { "provider": "openai", "model": "gpt-4o-transcribe", "api_key_env": "AILI_OPENAI_API_KEY", "price_micro_usd_per_minute": 6000, "pricing_status": "estimate 2026-11-04: about $0.006 per minute; verify on OpenAI's pricing page", "terms": "prompt" }
     ]
   },
+  "session_limit_seconds": 600,
+  "session_limit_status": "proposed: 10 minutes of synthesized provider voice per session (cached prepared lines do not count); past it, the browser's own voice. Lucky to confirm",
   "sample_cap_micro_usd": 3000000,
-  "sample_cap_status": "proposed: 3 USD for one run of the sample or check scripts, all providers together; Lucky to confirm"
+  "sample_cap_status": "approved by Lucky on 2026-11-04: 3 USD for one run of the sample or check scripts, all providers together"
 }
