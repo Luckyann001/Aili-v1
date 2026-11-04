@@ -999,6 +999,63 @@
       ]
     },
     {
+      "id": "wind-try",
+      "kind": "framing",
+      "move": "explain",
+      "concepts": [
+        "ctl.integral"
+      ],
+      "narration": [
+        {
+          "id": "wind-try-1",
+          "text": "Now try it yourself: switch I off and press Run, with the wind still blowing."
+        },
+        {
+          "id": "wind-try-2",
+          "text": "Watch whether the drone gets back to the line without it."
+        }
+      ],
+      "try_it": {
+        "hint": "Switch I off in the drone controls, then press Run. The lesson waits for that run.",
+        "settings": {
+          "ki_n_per_m_s": {
+            "max": 0
+          },
+          "wind_force_n": {
+            "min": 1
+          }
+        },
+        "result": {
+          "final_error_m": {
+            "min": 0.05
+          }
+        }
+      },
+      "unit": "wind-try",
+      "method": "predict-observe-explain"
+    },
+    {
+      "id": "wind-try-result",
+      "kind": "reveal",
+      "move": "explain",
+      "concepts": [
+        "ctl.integral",
+        "ctl.steady-state-error"
+      ],
+      "narration": [
+        {
+          "id": "wind-try-result-1",
+          "text": "The gap is back: {{final_error_m}}."
+        },
+        {
+          "id": "wind-try-result-2",
+          "text": "Without I, nothing builds up to hold the wind, so P and D settle for a gap."
+        }
+      ],
+      "unit": "wind-try",
+      "method": "predict-observe-explain"
+    },
+    {
       "id": "teach-back",
       "kind": "check",
       "move": "teach_back",

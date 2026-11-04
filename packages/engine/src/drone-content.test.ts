@@ -79,7 +79,7 @@ describe("drone content: the registry", () => {
 
   it("a preset is checked: only the scene's own settings, inside their bounds", () => {
     const scene = readJson("scenes/drone-altitude.json");
-    const bad = (values: Record<string, number>) => SceneManifest.safeParse({ ...scene, presets: [{ id: "x", label: "X", values }] }).error?.issues.map((i) => i.message).join();
+    const bad = (values: Record<string, number>) => SceneManifest.safeParse({ ...scene, presets: [...scene.presets, { id: "x", label: "X", values }] }).error?.issues.map((i) => i.message).join();
     expect(bad({ kp_n_per_m: 41 })).toMatch(/outside 0–40/);
     expect(bad({ torque_nm: 1 })).toMatch(/not one of this scene's settings/);
     expect(bad({ kp_n_per_m: 5 })).toBeUndefined();

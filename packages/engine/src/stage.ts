@@ -170,3 +170,19 @@ export function stageCalculation(settings: Record<(typeof ARM_WITH_LOAD)[number]
     },
   };
 }
+
+/**
+ * The learner's own settings from the page (V1 part 4): only this scene's settings, never one the
+ * learner enters from their own datasheet (their rating), each inside its bounds; anything else is
+ * refused and named, so the server never takes a value the manifest does not allow.
+ */
+export function boundedSettings(scene: Pick<StageScene, "params">, raw: Record<string, number>, onto: StageSettings): { settings: StageSettings; refused: string[] } {
+  let settings = { ...onto };
+  const refused: string[] = [];
+  for (const [k, v] of Object.entries(raw)) {
+    const p = scene.params.find((x) => x.id === k);
+    if (!p || p.learner_supplied || !Number.isFinite(v) || v < p.min || v > p.max) refused.push(k);
+    else settings = applyStageSetting(scene, settings, k, v);
+  }
+  return { settings, refused };
+}

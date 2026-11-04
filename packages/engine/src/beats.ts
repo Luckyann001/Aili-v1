@@ -166,7 +166,20 @@ function checkPath(beats: readonly Beat[], ctx: BeatContext): string[] {
       }
     }
 
+    // A try-it beat names this scene's own settings, inside their bounds; a result needs a simulation to run.
+    if (beat.try_it) {
+      if (!scene) errors.push(`${at}: try_it before any select_scene`);
+      for (const [k, r] of Object.entries(beat.try_it.settings)) {
+        const p = scene?.params.find((x) => x.id === k);
+        if (!p || p.learner_supplied) errors.push(`${at}: try_it names "${k}", which is not one of the settings on stage`);
+        else if ((r.min !== undefined && (r.min < p.min || r.min > p.max)) || (r.max !== undefined && (r.max < p.min || r.max > p.max))) errors.push(`${at}: try_it's range for ${k} is outside ${p.min}–${p.max} ${p.unit}`);
+      }
+      if (beat.try_it.result && !(scene?.solver && RUNNABLE_SOLVERS.has(scene.solver.id))) errors.push(`${at}: try_it asks for a run's result, but the scene on stage has no simulation to run`);
+      if (choicesByBeat.has(beat.id)) errors.push(`${at}: a try-it beat hands over the stage; it asks no question with choices`);
+    }
+
     const texts = [
+      ...(beat.try_it ? [{ where: `${at} try_it hint`, text: beat.try_it.hint }] : []),
       ...beat.narration.map((n) => ({ where: `${at} ${n.id}`, text: n.text })),
       ...(beat.feedback ? [{ where: `${at} feedback`, text: `${beat.feedback.correct} ${beat.feedback.incorrect} ${beat.feedback.unsure ?? ""}` }] : []),
       ...(beat.explanation

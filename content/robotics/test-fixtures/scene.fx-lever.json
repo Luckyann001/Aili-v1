@@ -35,6 +35,9 @@
       "default": 0.05
     }
   ],
+  "learner_controls": [
+    { "param": "weight_distance_m", "names": ["weight distance", "distance"], "nudge": { "more": ["farther", "further"], "less": ["closer", "nearer"], "by": 0.05 } }
+  ],
   "animations": [
     {
       "id": "slide-weight-out",

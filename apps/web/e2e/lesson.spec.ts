@@ -164,18 +164,23 @@ test.describe("beginner lever lesson", () => {
     await page.emulateMedia({ reducedMotion: "reduce" });
     await openLearn(page);
     await startLesson(page);
+    // Every width the bar takes, recorded in the page from before the tap (polling from the test could
+    // arrive after the steps on a busy run): a few still steps, not a smooth slide.
+    await page.evaluate(() => {
+      const w = window as unknown as { __widths: string[] };
+      w.__widths = [];
+      new MutationObserver(() => {
+        const bar = document.querySelector('[aria-label="Effort to hold"] div[aria-hidden] > div') as HTMLElement | null;
+        if (bar && w.__widths.at(-1) !== bar.style.width) w.__widths.push(bar.style.width);
+      }).observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ["style"] });
+    });
     await replies(page).getByRole("button", { name: "Far from you" }).click({ timeout: 15000 });
     await expect(gauge(page)).toBeVisible({ timeout: 15000 });
-    // Sample the bar until the result shows: a few still steps, not a smooth slide.
-    const widths = new Set<string>();
     const result = gauge(page).getByText("Result: harder with the weight far from your hand.");
-    for (let i = 0; i < 60 && !(await result.isVisible()); i++) {
-      widths.add(await gaugeWidth(page));
-      await page.waitForTimeout(60);
-    }
+    await expect(result).toBeVisible({ timeout: 15000 });
+    const widths = new Set(await page.evaluate(() => (window as unknown as { __widths: string[] }).__widths));
     expect(widths.size).toBeGreaterThanOrEqual(2);
     expect(widths.size).toBeLessThanOrEqual(4);
-    await expect(result).toBeVisible();
     await expect(gauge(page).getByText("Result: harder with the weight far from your hand.")).toHaveAttribute("aria-live", "polite");
   });
 

@@ -17,6 +17,9 @@ export interface LessonStore extends LessonState {
   /** True while a beat waits for the learner to press Run on the drone (its narration needs the result). */
   awaitingRun: boolean;
   setAwaitingRun: (on: boolean) => void;
+  /** True while a "try it yourself" beat waits for the learner's experiment (V1 part 4). */
+  awaitingTry: boolean;
+  setAwaitingTry: (on: boolean) => void;
   /**
    * The drone run count when a beat first waited for the learner's Run: the beat speaks once a newer run
    * has finished. Kept when the lesson is stopped and resumed on the same beat, so a Run pressed meanwhile
@@ -45,6 +48,8 @@ export const useLesson = create<LessonStore>()((set) => ({
   lessonId: null,
   awaitingRun: false,
   setAwaitingRun: (awaitingRun) => set({ awaitingRun }),
+  awaitingTry: false,
+  setAwaitingTry: (awaitingTry) => set({ awaitingTry }),
   runBaseline: null,
   setRunBaseline: (runBaseline) => set({ runBaseline }),
   setScript: (beats, title, lessonId) => set({ beats, title, lessonId, unavailable: null }),
@@ -60,6 +65,6 @@ export const useLesson = create<LessonStore>()((set) => ({
       if (e.type === "choose" && s.lessonId) recordAnswer(s.lessonId, s.beats, s.beats[s.beatIndex]!, e.choice, Date.now() - (choicesShownAt ?? Date.now()));
       choicesShownAt = next.status === "awaiting" && s.status !== "awaiting" ? Date.now() : next.status === "awaiting" ? choicesShownAt : null;
       // A new start, a stop or an answer ends any wait for Run (a stale wait never resumes the lesson).
-      return e.type === "start" ? { ...next, gauge: false, revealDone: false, awaitingRun: false, runBaseline: null } : { ...next, awaitingRun: false };
+      return e.type === "start" ? { ...next, gauge: false, revealDone: false, awaitingRun: false, awaitingTry: false, runBaseline: null } : { ...next, awaitingRun: false, awaitingTry: false };
     }),
 }));

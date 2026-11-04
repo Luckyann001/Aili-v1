@@ -13,7 +13,7 @@ import type { CaptionPart } from "@/voice/machine";
 import { cameraShot, dissolveTo, playAnimation, showOverlay } from "@/scene/cues";
 import { cueIndex, scheduleCues } from "@/voice/cueScheduler";
 import type { LineHook } from "@/voice/useVoiceController";
-import { changeScene } from "@/scene/handover";
+import { changeScene, settingsOf } from "@/scene/handover";
 import { isServoParam, type EqStep, type ServoParams } from "@/scene/servoArm";
 import { actionsByLine, DROPPED_MESSAGE, initialTurnClient, turnClientReducer, type TurnClientAction, type TurnClientState } from "./client";
 import { useStageContent } from "./stageContent";
@@ -82,6 +82,14 @@ function restoreStage(snap: StageSnapshot) {
   useStageContent.getState().setFixture(snap.fixture, snap.live);
   useStageContent.getState().setScenePicked(snap.scenePicked);
   useStageContent.getState().setSceneId(snap.sceneId);
+}
+
+/** The scene on stage (as the turns name it) and the learner's settings of it, for the next turn. */
+function learnerStage(): { stage?: { scene: string; settings: Record<string, number> } } {
+  const id = useStageContent.getState().sceneId;
+  if (!id) return {};
+  const s = useScene.getState();
+  return { stage: { scene: id, settings: settingsOf(s.activeScene, s) } };
 }
 
 /** The manifest ID of the scene before the one on stage (a test fixture's own ID on the fake path), for return_scene. */
@@ -316,6 +324,8 @@ export function useDemoTurn(voice: Voice, live = false, keepText?: (text: string
             // Only the text: the server keeps the history and decides how to read the reply.
             input: { text: text.slice(0, 500) },
             ...(note ? { previous_shown: note } : {}),
+            // The learner's own settings of the scene on stage (V1 part 4); the server bounds them.
+            ...learnerStage(),
           }),
           signal: abort.signal,
         });

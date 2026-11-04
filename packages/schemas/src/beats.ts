@@ -88,6 +88,17 @@ export const Explanation = z
   .object({ title: z.string().min(1), body: z.string().min(1), assumptions: z.array(z.string().min(1)).default([]), limits: z.array(z.string().min(1)).default([]) })
   .strict();
 
+const Range = z.object({ min: z.number().optional(), max: z.number().optional() }).strict();
+export const TryIt = z
+  .object({
+    hint: z.string().min(1),
+    settings: z.record(z.string().min(1), Range).default({}),
+    /** Results of a run the learner presses (absent: settings alone, no run needed). */
+    result: z.object({ final_error_m: Range.optional(), overshoot_m: Range.optional() }).strict().optional(),
+  })
+  .strict();
+export type TryIt = z.infer<typeof TryIt>;
+
 /** "explain": a short concept explanation, e.g. before a true beginner's first probe (spec A1a). */
 export const BeatKind = z.enum(["framing", "explain", "probe", "commit", "reveal", "link", "check"]);
 
@@ -123,6 +134,12 @@ export const Beat = z
      */
     unit: KebabId.optional(),
     method: MethodId.optional(),
+    /**
+     * "Try it yourself" (V1 part 4): after its narration the beat hands the stage to the learner and
+     * waits until their own experiment meets the criterion: settings in ranges and, for a run, results
+     * in ranges (from the solver). The hint says what to do, in words (no numbers).
+     */
+    try_it: TryIt.optional(),
   })
   .strict();
 export type Beat = z.infer<typeof Beat>;

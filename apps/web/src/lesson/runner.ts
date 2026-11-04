@@ -4,7 +4,7 @@
 // stay in this session only (no database, no network). Stale-event rule as elsewhere: every event
 // carries the revision it was started under; a stop, a restart or a resume bumps the revision.
 
-import type { MethodId } from "@aili/schemas";
+import type { MethodId, TryIt } from "@aili/schemas";
 
 export interface Choice {
   id: string;
@@ -32,6 +32,8 @@ export interface BeatDef {
   concepts?: string[];
   unit?: string;
   method?: MethodId;
+  /** "Try it yourself" (V1 part 4): see Beat in @aili/schemas. */
+  try_it?: TryIt;
 }
 
 export type LessonStatus = "idle" | "playing" | "awaiting" | "stopped" | "done";

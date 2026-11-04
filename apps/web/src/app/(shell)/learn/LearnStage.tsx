@@ -8,6 +8,9 @@ import { Button } from "@/components/Button";
 import { MODELS } from "@/scene/models";
 import { INCLUDE_DRAFTS, sceneShown } from "@/scene/visibility";
 import { useScene } from "@/scene/sceneStore";
+import { readCommand, type CommandScene } from "@aili/engine";
+import { applyLearnerSetting, settingsOf } from "@/scene/handover";
+import { MANIFESTS } from "@/scene/manifests";
 import { useLearnUi, type SideView } from "@/state/learnUi";
 import { saveConsent, setMuted, useMuted } from "@/voice/consent";
 import { isBusy } from "@/voice/machine";
@@ -137,6 +140,21 @@ export function LearnStage() {
     setConsentMode(mode);
   }, []);
   const voice = useVoiceController({ onTranscript, onUnsupported: focusInput, askConsent });
+  // Learner commands (V1 part 4): "turn off D", "set Kp to 30", "make it heavier", typed or spoken into
+  // the box, are read against the scene's learner controls first. Aili says what she heard, then applies
+  // it (or says plainly why not); anything else goes on to the lesson or the professor as before.
+  const withCommands = useCallback(
+    (next: (t: string) => void) => (t: string) => {
+      const s = useScene.getState();
+      const cmd = readCommand(t, MANIFESTS[s.activeScene] as unknown as CommandScene, settingsOf(s.activeScene, s));
+      if (!cmd) return next(t);
+      const scene = s.activeScene;
+      voice.say([cmd.say], () => {
+        if (cmd.kind === "set" && useScene.getState().activeScene === scene) applyLearnerSetting(scene, cmd.param, cmd.value);
+      }, { source: "prepared" });
+    },
+    [voice],
+  );
   useLessonPlayer(voice);
   // The drone's runs play in real time from the solver's trace, whichever view is showing.
   useDronePlayback();
@@ -396,7 +414,7 @@ export function LearnStage() {
       <CommandBar
         text={text}
         onText={setText}
-        onSubmit={
+        onSubmit={withCommands(
           live && activeScene === "drone-altitude" && useStageContent.getState().sceneId !== "fx-drone-altitude"
             ? // The drone came from the testing button, not a live turn: the server does not know it is on stage.
               () => void voice.say(DRONE_PLACEHOLDER, () => {})
@@ -414,8 +432,8 @@ export function LearnStage() {
               : (t) => {
                   stopLessonForQuestion();
                   voice.submit(t);
-                }
-        }
+                },
+        )}
         note={
           live
             ? (demoNote ?? LIVE_NOTE)

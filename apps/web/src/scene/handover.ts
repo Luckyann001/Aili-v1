@@ -38,3 +38,12 @@ export function changeScene(to: SceneId) {
   if (to === "bag-hold" && next.reach_m !== undefined) s.setBagReach(next.reach_m);
   if (mapped) s.highlight(mapped);
 }
+
+/** A learner's own change to a setting of the scene on stage (V1 part 4: a voice or typed command). */
+export function applyLearnerSetting(id: SceneId, param: string, value: number) {
+  const s = useScene.getState();
+  if (id === "drone-altitude") s.setDroneSetting(param, value);
+  else if (id === "lever-analogy" && param === "weight_distance_m") s.setLeverDistance(value);
+  else if (id === "bag-hold" && param === "reach_m") s.setBagReach(value);
+  else if (id === "servo-arm") s.setServoParam(param as never, value);
+}

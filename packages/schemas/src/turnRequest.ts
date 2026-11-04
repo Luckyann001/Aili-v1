@@ -28,6 +28,18 @@ export const TurnRequest = z
       .strict()
       .optional(),
     input: z.object({ text: z.string().max(500) }).strict(),
+    /**
+     * The learner's own settings of the scene on stage (Lucky's decision 2026-11-02, V1 part 4), so the
+     * professor explains the learner's own experiment. The server keeps only the scene's own settings,
+     * inside their bounds, and only for the scene the session has on stage; never the learner's rating.
+     */
+    stage: z
+      .object({
+        scene: z.string().regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/),
+        settings: z.record(z.string().regex(/^[a-z0-9_]{1,64}$/), z.number().finite()).refine((o) => Object.keys(o).length <= 24, "at most 24 settings"),
+      })
+      .strict()
+      .optional(),
   })
   .strict();
 export type TurnRequest = z.infer<typeof TurnRequest>;

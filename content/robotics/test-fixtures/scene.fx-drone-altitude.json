@@ -202,6 +202,14 @@
       }
     }
   ],
+  "learner_controls": [
+    { "param": "kp_n_per_m", "names": ["kp", "k p", "p gain", "proportional gain"], "switch": { "names": ["p", "proportional"], "on_preset": "pid" } },
+    { "param": "ki_n_per_m_s", "names": ["ki", "k i", "i gain", "integral gain"], "switch": { "names": ["i", "integral"], "on_preset": "pid" } },
+    { "param": "kd_n_s_per_m", "names": ["kd", "k d", "d gain", "derivative gain"], "switch": { "names": ["d", "derivative"], "on_preset": "pid" } },
+    { "param": "target_m", "names": ["target", "target height", "set height"] },
+    { "param": "payload_kg", "names": ["camera mass", "payload", "camera"], "nudge": { "more": ["heavier"], "less": ["lighter"], "by": 0.2 } },
+    { "param": "wind_force_n", "names": ["wind", "wind push"], "nudge": { "more": ["windier", "stronger"], "less": ["calmer", "weaker"], "by": 1 } }
+  ],
   "animations": [
     {
       "id": "feedback-loop",

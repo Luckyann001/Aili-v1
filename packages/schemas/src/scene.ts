@@ -129,6 +129,22 @@ export const SceneOverlay = z
   })
   .strict();
 
+/**
+ * A setting the learner may change by voice or typing (V1 part 4, learner experiments), with the names
+ * people say for it. A switch turns a gain off (0) or on (its value in the named preset); a nudge moves
+ * the setting by a step ("make it heavier"). The setting's own bounds and step always apply.
+ */
+export const LearnerControl = z
+  .object({
+    param: z.string().min(1),
+    /** Spoken or typed names, lowercase ("kp", "p gain"). */
+    names: z.array(z.string().min(1).regex(/^[a-z0-9 ]+$/, "lowercase words")).min(1),
+    switch: z.object({ names: z.array(z.string().min(1).regex(/^[a-z0-9 ]+$/)).min(1), on_preset: KebabId }).strict().optional(),
+    nudge: z.object({ more: z.array(z.string().min(1)).min(1), less: z.array(z.string().min(1)).min(1), by: z.number().positive() }).strict().optional(),
+  })
+  .strict();
+export type LearnerControl = z.infer<typeof LearnerControl>;
+
 /** A 3D asset's ID (asset manifests live in the capability registry). */
 export const AssetId = z.string().regex(/^asset\.[a-z0-9]+(-[a-z0-9]+)*$/, "IDs look like asset.some-name");
 
@@ -153,6 +169,7 @@ export const SceneManifest = z
     camera_shots: z.array(CameraShot).default([]),
     overlays: z.array(SceneOverlay).default([]),
     presets: z.array(ScenePreset).default([]),
+    learner_controls: z.array(LearnerControl).default([]),
     /** The 3D asset this scene draws, if any (its manifest is in the capability registry). */
     asset: AssetId.optional(),
     /**
@@ -198,6 +215,18 @@ export const SceneManifest = z
         if (!p || p.learner_supplied) ctx.addIssue({ code: "custom", message: `${s.id}: preset "${pr.id}" sets "${k}", which is not one of this scene's settings` });
         else if (v < p.min || v > p.max) ctx.addIssue({ code: "custom", message: `${s.id}: preset "${pr.id}" sets ${k} = ${v}, outside ${p.min}–${p.max} ${p.unit}` });
       }
+    // A learner control names one of this scene's own settings (never the learner's own rating), and a
+    // switch's preset exists and sets it; no spoken name is used twice.
+    const spoken = new Set<string>();
+    for (const c of s.learner_controls) {
+      const p = s.params.find((x) => x.id === c.param);
+      if (!p || p.learner_supplied) ctx.addIssue({ code: "custom", message: `${s.id}: learner control "${c.param}" is not one of this scene's settings` });
+      if (c.switch && !s.presets.find((x) => x.id === c.switch!.on_preset)?.values[c.param]) ctx.addIssue({ code: "custom", message: `${s.id}: switch for "${c.param}" names preset "${c.switch.on_preset}", which does not set it above 0` });
+      for (const n of [...c.names, ...(c.switch?.names ?? [])]) {
+        if (spoken.has(n)) ctx.addIssue({ code: "custom", message: `${s.id}: the spoken name "${n}" is used twice` });
+        spoken.add(n);
+      }
+    }
     // A handover names this scene's own settings and parts (the target's are checked by the registry loader).
     for (const h of s.handover) {
       for (const m of h.settings) if (!s.params.some((p) => p.id === m.from)) ctx.addIssue({ code: "custom", message: `${s.id}: handover to "${h.to}" carries "${m.from}", which is not one of this scene's settings` });

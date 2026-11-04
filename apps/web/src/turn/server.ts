@@ -1,4 +1,4 @@
-import { createFakeDirector, createFakeRouter, fakeSolvers, encodeEvent, reconcileShown, InMemoryLedger, InMemorySessionStore, killSwitchFromEnv, TurnSession, type SessionState, type TurnEvent } from "@aili/engine";
+import { boundedSettings, createFakeDirector, createFakeRouter, fakeSolvers, encodeEvent, reconcileShown, stageDefaults, type StageScene, InMemoryLedger, InMemorySessionStore, killSwitchFromEnv, TurnSession, type SessionState, type TurnEvent } from "@aili/engine";
 import { AiConfig, InterruptRequest, LevelQuestion, TurnRequest } from "@aili/schemas";
 import aiConfigJson from "../../../../config/ai.json";
 import levelQuestionJson from "../../../../content/level-question.json";
@@ -36,6 +36,16 @@ export const ledger = new InMemoryLedger();
  */
 export const sessions = new InMemorySessionStore();
 // The level starts "unknown": the learner has not said it (Lucky's decision 2026-10-13).
+/** The page's settings for the scene the session has on stage, inside the manifest's bounds; others are refused (and said in the log). */
+function withLearnerStage(state: SessionState, stage: TurnRequest["stage"], scenes: ReadonlyArray<StageScene & { id: string }>): SessionState {
+  if (!stage || stage.scene !== state.activeScene) return state;
+  const scene = scenes.find((x) => x.id === stage.scene);
+  if (!scene) return state;
+  const { settings, refused } = boundedSettings(scene, stage.settings, state.stageSettings ?? stageDefaults(scene));
+  if (refused.length) console.warn(`[turn] learner settings refused (not this scene's, or out of bounds): ${refused.join(", ")}`);
+  return { ...state, stageSettings: settings };
+}
+
 const fresh = (): SessionState => ({ history: { posture: "learning", learner_level: "unknown", entries: [] } });
 
 /** The turn in flight for each page session: a newer turn stops the older one. */
@@ -87,9 +97,11 @@ export async function handleTurn(request: Request): Promise<Response> {
   // The previous turn was interrupted mid-speech: its stage keeps only what the learner saw, applied
   // here, before this turn reads it (M4 slice 1; inside the request, so it can never arrive too late).
   const saved = sessions.get(req.session_id) ?? fresh();
-  const start = req.previous_shown ? reconcileShown(saved, req.previous_shown.shown_through, req.previous_shown.state_rev, registry.scenes) : saved;
+  const shown = req.previous_shown ? reconcileShown(saved, req.previous_shown.shown_through, req.previous_shown.state_rev, registry.scenes) : saved;
   // Saved at once, so it holds even if this turn fails its checks and commits nothing.
-  if (start !== saved) sessions.amend(req.session_id, req.previous_shown!.state_rev, () => start);
+  if (shown !== saved) sessions.amend(req.session_id, req.previous_shown!.state_rev, () => shown);
+  // The learner's own settings of the scene on stage (V1 part 4), bounded by its manifest, for this turn.
+  const start = withLearnerStage(shown, req.stage, registry.scenes);
   // Live: the case field is ignored; the turn budget comes from config (turn and attempt timeouts).
   // Recorded: the same live path (director, router, concepts, config timeouts), answered from the
   // recording; no key checks, no terminal log and no session log, since no model is called.

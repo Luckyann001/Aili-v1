@@ -85,6 +85,11 @@ test.describe("drone PID lesson, prepared", () => {
     await said(page, "The gap grows to 1.47 m.");
     await answer(page, "I");
     await said(page, /^I keeps adding while the drone is low/);
+    // "Try it yourself" (V1 part 4): switch I off and press Run in the wind; the lesson waits for that run.
+    await expect(page.getByText("Switch I off in the drone controls, then press Run. The lesson waits for that run.")).toBeVisible({ timeout: 20000 });
+    await page.getByRole("switch", { name: /^I\b/ }).first().click();
+    await runButton(page).click();
+    await said(page, /^The gap is back: \d\.\d\d m\.$/);
 
     // Beat 6: teach-back as a self-check (prepared mode); beat 7: limits and what's next.
     await answer(page, "Show me the key points");

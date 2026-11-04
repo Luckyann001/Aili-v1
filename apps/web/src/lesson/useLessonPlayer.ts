@@ -15,6 +15,7 @@ import { cueIndex, scheduleCues } from "@/voice/cueScheduler";
 import type { LineHook } from "@/voice/useVoiceController";
 import { feedbackText, fill, type BeatDef } from "./runner";
 import { decide, startVisit } from "./methodLog";
+import { experimentMet } from "./tryIt";
 import { useLesson } from "./store";
 
 /** Closing line after the check: one answer is evidence, not mastery (behavior spec A8). */
@@ -230,7 +231,20 @@ export function useLessonPlayer(voice: Voice) {
         () => {
           spoken = true;
           void Promise.all(work.current).then(() => {
-            if (spoken && current(r)) useLesson.getState().dispatch({ type: "beatEnded", rev: r, beatIndex });
+            if (!spoken || !current(r)) return;
+            // "Try it yourself": the stage is the learner's until their experiment meets the criterion.
+            const t = beat.try_it;
+            if (t) {
+              useLesson.getState().setAwaitingTry(true);
+              useVoice.getState().setHint({ text: t.hint, kind: "info" });
+              void experimentMet(t, useScene.getState().droneRun?.seq ?? 0, r).then((ok) => {
+                if (!ok || !current(r)) return;
+                useVoice.getState().setHint(null);
+                useLesson.getState().dispatch({ type: "beatEnded", rev: r, beatIndex });
+              });
+              return;
+            }
+            useLesson.getState().dispatch({ type: "beatEnded", rev: r, beatIndex });
           });
         },
         onLine,
@@ -305,7 +319,7 @@ export function useLessonPlayer(voice: Voice) {
         const l = useLesson.getState();
         // Only an interruption while the lesson is speaking stops it (Stop, Escape, the mic, Space, a typed
         // question). Waiting for an answer or for Run, the mic, Space and Escape no longer stop it by accident.
-        if (l.status === "playing" && !l.awaitingRun) {
+        if (l.status === "playing" && !l.awaitingRun && !l.awaitingTry) {
           // Mid-sentence: the stage pauses with the voice (its motion and the drone's run stand still).
           const line = at.current?.beatIndex === l.beatIndex ? at.current.line : undefined;
           if (line !== undefined) {
