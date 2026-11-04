@@ -9,3 +9,4 @@ export * from "./aiConfig";
 export * from "./levelQuestion";
 export * from "./answers";
 export * from "./speechConfig";
+export * from "./methods";

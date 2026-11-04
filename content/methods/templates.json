@@ -1,0 +1,80 @@
+{
+  "_about": "The six V1 teaching-method templates (docs/aili-vision.md, part 3). Each is a sequence of beat slots a lesson fills with its own scene, run, analogy and words; the method selector (packages/engine/src/methods.ts) picks one from the learner's evidence. Kinds and moves follow the beat rules (behavior spec A3, A5); the engine checks pacing and that every template has a checkpoint.",
+  "templates": [
+    {
+      "id": "worked-example",
+      "title": "Worked example",
+      "when": "A true beginner on this idea: show a solved case step by step before asking them to predict.",
+      "basis": "Worked examples cut the load on beginners; predicting too early can overwhelm them.",
+      "steps": [
+        { "id": "show", "kind": "explain", "move": "explain", "purpose": "Solve one case on stage, one step at a time, saying why each step follows.", "needs": ["scene", "worked-solution"] },
+        { "id": "why", "kind": "explain", "move": "explain", "purpose": "Name the idea the steps used, with its equation and assumptions.", "needs": [] },
+        { "id": "near", "kind": "check", "move": "probe", "purpose": "A near case for the learner to solve the same way.", "needs": ["new-case", "choices"] },
+        { "id": "near-reveal", "kind": "reveal", "move": "explain", "purpose": "Show the near case's answer from the solver, and compare.", "needs": ["run"] }
+      ]
+    },
+    {
+      "id": "predict-observe-explain",
+      "title": "Predict, observe, explain",
+      "when": "The learner has some basis to guess from: they commit to a prediction, run it, and explain the gap.",
+      "basis": "A prediction the learner commits to makes the surprise, and the explanation, stick.",
+      "steps": [
+        { "id": "set", "kind": "framing", "move": "explain", "purpose": "Set up the experiment on stage.", "needs": ["scene"] },
+        { "id": "predict", "kind": "probe", "move": "probe", "purpose": "Ask for a prediction, with choices including Not sure.", "needs": ["choices"] },
+        { "id": "commit", "kind": "commit", "move": "probe", "purpose": "The learner's answer is recorded.", "needs": [] },
+        { "id": "observe", "kind": "reveal", "move": "explain", "purpose": "Run it (the learner presses Run) and compare with the prediction.", "needs": ["run"] },
+        { "id": "explain", "kind": "explain", "move": "explain", "purpose": "Explain the mechanism behind what happened.", "needs": [] },
+        { "id": "transfer", "kind": "check", "move": "probe", "purpose": "A new case that uses the same idea.", "needs": ["new-case", "choices"] }
+      ]
+    },
+    {
+      "id": "analogy",
+      "title": "Analogy, concrete before abstract",
+      "when": "The learner is confused, or the idea feels too abstract.",
+      "basis": "A familiar case with a clear mapping gives the abstract idea something to hang on; saying where it breaks down keeps it honest.",
+      "steps": [
+        { "id": "picture", "kind": "framing", "move": "explain", "purpose": "Show the familiar case (labelled illustrative).", "needs": ["analogy", "scene"] },
+        { "id": "map", "kind": "link", "move": "explain", "purpose": "Dissolve into the real object with the mapping between their parts.", "needs": ["analogy", "scene"] },
+        { "id": "breaks", "kind": "explain", "move": "explain", "purpose": "Where the analogy breaks down.", "needs": ["analogy"] },
+        { "id": "check", "kind": "check", "move": "probe", "purpose": "A question on the real object, not the analogy.", "needs": ["choices"] }
+      ]
+    },
+    {
+      "id": "self-explanation",
+      "title": "Self-explanation",
+      "when": "Correct answers that might be guesses (fast, or with low confidence).",
+      "basis": "Explaining why an answer is right shows whether it was understood or guessed, and deepens it.",
+      "steps": [
+        { "id": "ask-why", "kind": "check", "move": "teach_back", "purpose": "Ask the learner to say why their answer works, in their own words.", "needs": ["guide"] },
+        { "id": "compare", "kind": "link", "move": "explain", "purpose": "Compare with the human-written guide's key points (a self-check, not a grade).", "needs": ["guide"] },
+        { "id": "apply", "kind": "check", "move": "probe", "purpose": "An application question on a new case.", "needs": ["new-case", "choices"] },
+        { "id": "apply-reveal", "kind": "reveal", "move": "explain", "purpose": "The answer from the solver, and why.", "needs": [] }
+      ]
+    },
+    {
+      "id": "error-analysis",
+      "title": "Error analysis",
+      "when": "The learner repeats the same mistake.",
+      "basis": "Finding the wrong step in someone else's solution makes the misconception visible without blaming the learner.",
+      "steps": [
+        { "id": "flawed", "kind": "framing", "move": "explain", "purpose": "Show a worked solution with one wrong step (the misconception), labelled as a deliberate mistake.", "needs": ["flawed-solution", "scene"] },
+        { "id": "find", "kind": "probe", "move": "probe", "purpose": "Which step is wrong? Choices include Not sure.", "needs": ["choices"] },
+        { "id": "commit", "kind": "commit", "move": "probe", "purpose": "The learner's answer is recorded.", "needs": [] },
+        { "id": "fix", "kind": "reveal", "move": "explain", "purpose": "The wrong step, why it is wrong, and the corrected result from the solver.", "needs": ["run"] },
+        { "id": "check", "kind": "check", "move": "probe", "purpose": "A new case where the same mistake would be easy to make.", "needs": ["new-case", "choices"] }
+      ]
+    },
+    {
+      "id": "retrieval-teach-back",
+      "title": "Retrieval with teach-back",
+      "when": "Returning after days, or at the start of a session: recall first, then teach it back.",
+      "basis": "Recalling without hints strengthens memory more than rereading; teaching it back shows what stuck.",
+      "steps": [
+        { "id": "recall", "kind": "check", "move": "probe", "purpose": "A question from an earlier lesson, with no hints first.", "needs": ["choices"] },
+        { "id": "recall-reveal", "kind": "reveal", "move": "explain", "purpose": "The answer and a short reminder of why.", "needs": [] },
+        { "id": "teach-back", "kind": "check", "move": "teach_back", "purpose": "Say the idea in one or two sentences.", "needs": ["guide"] },
+        { "id": "compare", "kind": "link", "move": "explain", "purpose": "Compare with the guide's key points (a self-check, not a grade).", "needs": ["guide"] }
+      ]
+    }
+  ]
+}

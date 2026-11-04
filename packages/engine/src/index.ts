@@ -25,3 +25,4 @@ export * from "./stage";
 export * from "./answers";
 export * from "./providers/speech";
 export * from "./voiceBakeoff";
+export * from "./methods";
