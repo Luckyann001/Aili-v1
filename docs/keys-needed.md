@@ -27,7 +27,7 @@ Ask before each one: CLAUDE.md requires your approval before any account or paid
 
 ### Anthropic (the professor and the router)
 - **Variables:** `AILI_PROFESSOR_API_KEY`, `AILI_ROUTER_API_KEY` (they may hold the same key). Names come from `config/ai.json`.
-- **Spending limit:** in the Anthropic Console, under the organization's limits or billing. Then record it in `config/ai.json` → `provider_monthly_limit_set` yourself (Claude never fills it in). It says $5 prepaid with auto-reload off today; CLAUDE.md sets the beta's hard monthly cap at $50, so update both together when you raise it.
+- **Spending limit:** $50 per month (CLAUDE.md). `config/ai.json` → `provider_monthly_limit_set` now says $50 (written at your request, Nov 4 2026), but that record does not set anything on the provider: **set the same $50 limit on the provider's own website** (in the Anthropic Console, under the organization's limits or billing; or keep a prepaid balance of at most $50 with auto-reload off). Until you have, the record and the real limit differ.
 - **Cost:** per token, from `config/ai.json`; each session is capped there too (`session_cap_micro_usd`).
 
 ### ElevenLabs (voice candidate)

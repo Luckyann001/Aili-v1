@@ -25,7 +25,7 @@
   },
   "voice": { "micro_usd_per_second": 0, "status": "not metered yet" },
   "hosting": { "micro_usd_per_turn": 0, "status": "not metered yet" },
-  "provider_monthly_limit_set": { "by": "Lucky", "on": "2026-10-12", "usd": 5, "note": "Prepaid 5 USD credit, auto-reload off. No spend-limit setting available on this account." },
+  "provider_monthly_limit_set": { "by": "Lucky", "on": "2026-11-04", "usd": 50, "note": "50 USD per month to match CLAUDE.md, written here by Claude at Lucky's request (Nov 4 2026). The same limit must be set on the provider's own website (or a prepaid balance of at most 50 USD with auto-reload off); this record does not set it there. Was: 5 USD prepaid, auto-reload off (Oct 12 2026)." },
   "provider_monthly_limit_set_about": "Filled in by Lucky ONLY, after setting a spending limit in the AI provider's own dashboard (or, where the account has no such setting, after confirming a prepaid balance with auto-reload off): { \"by\", \"on\": \"YYYY-MM-DD\", \"usd\", and an optional \"note\" in Lucky's own words }. Claude cannot check the dashboard and never fills this in; it records that Lucky did. Until it is filled in, live turns are refused.",
   "session_cap_micro_usd": 500000,
   "session_cap_status": "test value: 0.50 USD per session (Lucky, Oct 12 2026, slice 7a)",
