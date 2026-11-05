@@ -5,10 +5,11 @@ import { clampToParam, type StageParam, type StageSettings } from "./stage";
 // by voice or typing, read against the scene's learner controls and its settings' bounds. A pure
 // function: the page says what it heard (`heard`), then applies the value, or says plainly why not.
 
+/** A scene as its manifest file has it: the page passes the raw JSON, so the lists may be absent. */
 export interface CommandScene {
   params: ReadonlyArray<StageParam & { label?: string; unit?: string }>;
-  learner_controls: readonly LearnerControl[];
-  presets: ReadonlyArray<{ id: string; values: Record<string, number> }>;
+  learner_controls?: readonly LearnerControl[];
+  presets?: ReadonlyArray<{ id: string; values: Record<string, number> }>;
 }
 
 export type Command =
@@ -49,7 +50,7 @@ function setTo(scene: CommandScene, c: LearnerControl, value: number, heard: str
 export function readCommand(text: string, scene: CommandScene, settings: StageSettings): Command | null {
   const t = clean(text);
   const heard = t;
-  for (const c of scene.learner_controls) {
+  for (const c of scene.learner_controls ?? []) {
     const p = scene.params.find((x) => x.id === c.param);
     if (!p) continue;
     const names = [...c.names, ...(c.switch?.names ?? [])].sort((a, b) => b.length - a.length).map((n) => n.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
@@ -66,7 +67,9 @@ export function readCommand(text: string, scene: CommandScene, settings: StageSe
       const m = new RegExp(`^(?:please )?(?:turn|switch) (on|off) (?:the )?(?:${sw})(?: term| gain)?$|^(?:turn |switch )?(?:the )?(?:${sw})(?: term| gain)? (on|off)$`).exec(t);
       if (m) {
         const on = (m[1] ?? m[2]) === "on";
-        return setTo(scene, c, on ? scene.presets.find((x) => x.id === c.switch!.on_preset)!.values[c.param]! : 0, heard);
+        const onValue = scene.presets?.find((x) => x.id === c.switch!.on_preset)?.values[c.param];
+        if (on && onValue === undefined) continue;
+        return setTo(scene, c, on ? onValue! : 0, heard);
       }
     }
     // "make it heavier", "a bit windier"

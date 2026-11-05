@@ -34,6 +34,9 @@ describe("commands", () => {
     expect(read("set Kp to 90")).toEqual({ kind: "refuse", param: "kp_n_per_m", heard: "set kp to 90", say: 'I heard "set kp to 90". P gain (Kp) goes from 0 to 40 N/m, so I can\'t set it to 90.' });
     expect(read("make it lighter")).toMatchObject({ kind: "refuse", param: "payload_kg" });
   });
+  it("a scene without learner controls (its manifest file has none): nothing is a command", () => {
+    expect(readCommand("set kp to 30", { params: drone.params }, at)).toBeNull();
+  });
   it("anything else is not a command (it goes to the lesson or the professor)", () => {
     for (const t of ["what does D do?", "why does it stay below the line", "turn", "set the mood to happy"]) expect(read(t), t).toBeNull();
   });
