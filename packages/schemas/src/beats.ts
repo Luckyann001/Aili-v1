@@ -140,6 +140,15 @@ export const Beat = z
      * in ranges (from the solver). The hint says what to do, in words (no numbers).
      */
     try_it: TryIt.optional(),
+    /**
+     * Played only when these hold (V1 part 3): a unit was taught by a given method, and/or the learner
+     * missed a given question (a wrong answer or "Not sure"). A second try for a learner still unsure.
+     */
+    only_if: z
+      .object({ method: z.object({ unit: KebabId, method: MethodId }).strict().optional(), missed: KebabId.optional() })
+      .strict()
+      .refine((o) => o.method || o.missed, "only_if names a method, a missed question, or both")
+      .optional(),
   })
   .strict();
 export type Beat = z.infer<typeof Beat>;

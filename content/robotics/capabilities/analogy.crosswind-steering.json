@@ -1,0 +1,35 @@
+{
+  "id": "analogy.crosswind-steering",
+  "type": "analogy",
+  "title": "Steering against a steady crosswind",
+  "version": "0.1.0",
+  "teaches": [
+    "ctl.integral",
+    "ctl.steady-state-error"
+  ],
+  "levels": [
+    "L1"
+  ],
+  "fidelity": "illustrative",
+  "provenance": "authored",
+  "mapping": [
+    {
+      "source": "the steady crosswind",
+      "target": "a steady push such as gravity or the wind"
+    },
+    {
+      "source": "the car drifting off its line",
+      "target": "the gap that P and D leave"
+    },
+    {
+      "source": "turning the wheel a little more while the car still drifts",
+      "target": "I adding up the gap over time"
+    },
+    {
+      "source": "holding that turn while the wind blows",
+      "target": "I holding the weight at rest, with no gap left"
+    }
+  ],
+  "breaks_down": "A driver sees the wind coming and can turn before the car drifts. I only reacts to the gap it has already had, and it can overdo it if it keeps adding for too long.",
+  "review_status": "draft"
+}

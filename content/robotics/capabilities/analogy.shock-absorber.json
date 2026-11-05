@@ -1,0 +1,30 @@
+{
+  "id": "analogy.shock-absorber",
+  "type": "analogy",
+  "title": "A car's shock absorbers",
+  "version": "0.1.0",
+  "teaches": [
+    "ctl.derivative"
+  ],
+  "levels": [
+    "L1"
+  ],
+  "fidelity": "illustrative",
+  "provenance": "authored",
+  "mapping": [
+    {
+      "source": "the springs bouncing the car after a bump",
+      "target": "P alone overshooting and bouncing"
+    },
+    {
+      "source": "the damper resisting how fast the car moves",
+      "target": "D pushing against the drone's speed"
+    },
+    {
+      "source": "the bounce dying away",
+      "target": "the overshoot gone"
+    }
+  ],
+  "breaks_down": "A damper is a part filled with oil that always resists motion. D is a rule in the flight controller, and at rest the speed is zero, so it adds nothing and cannot close a gap.",
+  "review_status": "draft"
+}

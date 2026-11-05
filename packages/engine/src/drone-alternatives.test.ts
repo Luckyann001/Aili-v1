@@ -2,46 +2,53 @@ import { readdirSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { methodPaths, validateBeats, validateRegistry } from "./index";
 
-// The drone lesson's method alternatives (DRAFT for Lucky's review, not wired in): worked example,
-// analogy and error analysis for each key idea (P, D, I). Merged into the lesson here only, after each
-// unit's default beats; every way the lesson can then play must pass the beat checker.
+// The drone lesson's method alternatives (approved by Lucky, Nov 5 2026, wired in): a worked example,
+// an analogy and an error analysis for each key idea (P, D, I); predict-observe-explain stays the
+// default. On P's analogy path the cruise-control analogy comes first; the spring is a second try only
+// after a missed check, so no path plays two analogies in a row.
 
 const CONTENT = new URL("../../../content/robotics/", import.meta.url);
 const readJson = (rel: string) => JSON.parse(readFileSync(new URL(rel, CONTENT), "utf8"));
 const dir = (d: string) => readdirSync(new URL(`${d}/`, CONTENT)).map((f) => ({ file: f, data: readJson(`${d}/${f}`) }));
-const drafts = readJson("beats/drafts/drone-pid-alternatives.json");
-type B = { id: string; unit?: string };
+const lesson = readJson("beats/drone-pid.json");
+type B = { id: string; unit?: string; method?: string; only_if?: { method?: { unit: string; method: string }; missed?: string } };
+const beats = lesson.beats as B[];
 
-function merged() {
-  const lesson = readJson("beats/drone-pid.json");
-  for (const alt of drafts.alternatives as Array<{ unit: string; beats: B[] }>) {
-    const last = lesson.beats.map((b: B) => b.unit).lastIndexOf(alt.unit);
-    lesson.beats.splice(last + 1, 0, ...alt.beats);
-  }
-  return lesson;
-}
-
-describe("the drone lesson's method alternatives (draft)", () => {
+describe("the drone lesson's method alternatives", () => {
   it("three alternatives (worked example, analogy, error analysis) for each of P, D and I", () => {
-    const by = (drafts.alternatives as Array<{ unit: string; method: string }>).map((a) => `${a.unit}:${a.method}`);
-    for (const u of ["p", "d", "i"]) for (const m of ["worked-example", "analogy", "error-analysis"]) expect(by).toContain(`${u}:${m}`);
-    expect(by).toHaveLength(9);
+    for (const u of ["p", "d", "i"]) {
+      const methods = [...new Set(beats.filter((b) => b.unit === u).map((b) => b.method))];
+      expect(methods, u).toEqual(["predict-observe-explain", "worked-example", "analogy", "error-analysis"]);
+    }
   });
 
-  it("merged into the lesson, every way it can play passes the checker (pacing, scenes, runs, placeholders, feedback)", () => {
+  it("every way the lesson can play passes the checker, the second try both ways", () => {
     const scenes = validateRegistry(dir("scenes"), readJson("concepts.json")).scenes;
-    const r = validateBeats(merged(), { scenes, placeholders: ["final_error_m", "overshoot_m"] });
+    const r = validateBeats(lesson, { scenes, placeholders: ["final_error_m", "overshoot_m"] });
     expect(r.errors).toEqual([]);
-    expect(methodPaths(r.script!.beats).paths).toHaveLength(10); // the default and nine alternatives
+    const paths = methodPaths(r.script!.beats).paths;
+    expect(paths).toHaveLength(11); // the default, nine alternatives, and P's analogy path with the check missed
+    expect(paths.map((p) => p.label)).toContain("unit p is taught by analogy, the learner missed p-an-check");
   });
 
-  it("each alternative leaves the drone as the next beats expect: a run of its own, with the unit's settings", () => {
-    const presetFor: Record<string, string> = { p: "p-only", d: "p-d", i: "pid" };
-    for (const alt of drafts.alternatives as Array<{ unit: string; method: string; beats: Array<{ actions?: Array<{ type: string; preset?: string }>; narration: Array<{ actions?: Array<{ type: string; preset?: string }> }> }> }>) {
-      const all = alt.beats.flatMap((b) => [...(b.actions ?? []), ...b.narration.flatMap((n) => n.actions ?? [])]);
-      expect(all.some((a) => a.type === "run_simulation"), `${alt.unit} ${alt.method} runs the drone`).toBe(true);
-      const presets = all.filter((a) => a.type === "apply_preset").map((a) => a.preset);
-      if (presets.length) expect(presets.at(-1), `${alt.unit} ${alt.method}`).toBe(presetFor[alt.unit]);
+  it("no path plays two analogies in a row: the spring follows the cruise-control analogy only after a missed check", () => {
+    const scenes = validateRegistry(dir("scenes"), readJson("concepts.json")).scenes;
+    const all = validateBeats(lesson, { scenes, placeholders: ["final_error_m", "overshoot_m"] }).script!.beats;
+    for (const p of methodPaths(all).paths) {
+      const ids = p.beats.map((b) => b.id);
+      const cruise = ids.indexOf("p-analogy-map");
+      const spring = ids.indexOf("p-sp-picture");
+      if (spring >= 0) expect(ids.slice(cruise + 1, spring), p.label ?? "default").toEqual(["p-an-check", "p-an-check-reveal"]);
+      if (!p.label?.includes("unit p is taught by analogy")) expect(ids, p.label ?? "default").not.toContain("p-an-check");
+    }
+  });
+
+  it("the analogies have draft library entries with a mapping and where they break down", () => {
+    for (const id of ["analogy.spring-pull", "analogy.shock-absorber", "analogy.crosswind-steering"]) {
+      const a = readJson(`capabilities/${id}.json`);
+      expect(a.review_status, id).toBe("draft");
+      expect(a.mapping.length, id).toBeGreaterThan(1);
+      expect(a.breaks_down.length, id).toBeGreaterThan(40);
     }
   });
 });

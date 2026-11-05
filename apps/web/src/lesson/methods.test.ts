@@ -55,3 +55,16 @@ describe("the decision log on this device", () => {
     expect(loadDecisions()[0]!.outcome).toBe("unsure");
   });
 });
+
+describe("a second try after a missed question", () => {
+  const Q: BeatDef[] = [
+    beat("ask", { kind: "check", actions: [{ type: "show_choices", choices: [{ id: "below", label: "Below" }, { id: "not-sure", label: "Not sure" }] }] }),
+    beat("tell", { kind: "reveal", feedback: { about: "ask", correct_choice: "below", correct: "Yes.", incorrect: "No.", unsure: "Fine." } }),
+    beat("again", { only_if: { missed: "ask" } }),
+    beat("end"),
+  ];
+  it("plays only when the answer was wrong or Not sure", () => {
+    expect(nextBeat(Q, 1, {}, { ask: "below" })).toBe(3);
+    expect(nextBeat(Q, 1, {}, { ask: "not-sure" })).toBe(2);
+  });
+});

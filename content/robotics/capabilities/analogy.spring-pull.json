@@ -1,0 +1,31 @@
+{
+  "id": "analogy.spring-pull",
+  "type": "analogy",
+  "title": "A spring between the target line and the drone",
+  "version": "0.1.0",
+  "teaches": [
+    "ctl.proportional",
+    "ctl.steady-state-error"
+  ],
+  "levels": [
+    "L1"
+  ],
+  "fidelity": "illustrative",
+  "provenance": "authored",
+  "mapping": [
+    {
+      "source": "the spring's stretch",
+      "target": "the gap (the error)"
+    },
+    {
+      "source": "the spring's pull, growing with the stretch",
+      "target": "P's thrust, growing with the gap"
+    },
+    {
+      "source": "gravity stretching the spring a little",
+      "target": "the gap left at rest with P alone"
+    }
+  ],
+  "breaks_down": "A spring is a part you could touch, and it never runs out of pull. P is a rule in the flight controller, and the motors have a maximum thrust.",
+  "review_status": "draft"
+}

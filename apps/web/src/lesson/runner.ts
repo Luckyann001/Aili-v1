@@ -34,6 +34,8 @@ export interface BeatDef {
   method?: MethodId;
   /** "Try it yourself" (V1 part 4): see Beat in @aili/schemas. */
   try_it?: TryIt;
+  /** Played only for a unit's method and/or after a missed question (see Beat in @aili/schemas). */
+  only_if?: { method?: { unit: string; method: MethodId }; missed?: string };
 }
 
 export type LessonStatus = "idle" | "playing" | "awaiting" | "stopped" | "done";
@@ -75,17 +77,30 @@ export type LessonEvent =
 export const NOT_SURE = "not-sure";
 export const initialLesson: LessonState = { status: "idle", beatIndex: 0, rev: 0, choices: null, answers: {}, answerFeedback: null, pause: null, methods: {} };
 
-/** Whether beat `i` plays: no unit, or its unit's chosen method (its first method until one is chosen). */
-export function plays(beats: readonly BeatDef[], i: number, methods: Record<string, MethodId>): boolean {
+/** A unit's method in this run: the chosen one, or its first until one is chosen. */
+const methodOf = (beats: readonly BeatDef[], unit: string, methods: Record<string, MethodId>) => methods[unit] ?? beats.find((x) => x.unit === unit)?.method;
+
+/**
+ * Whether beat `i` plays: its unit's method (if it has a unit), the method its only_if names, and,
+ * for a second try, a missed question (answered wrong or "Not sure").
+ */
+export function plays(beats: readonly BeatDef[], i: number, methods: Record<string, MethodId>, answers: Record<string, string> = {}): boolean {
   const b = beats[i]!;
-  if (!b.unit) return true;
-  const first = beats.find((x) => x.unit === b.unit)!.method;
-  return b.method === (methods[b.unit] ?? first);
+  if (b.unit && b.method !== methodOf(beats, b.unit, methods)) return false;
+  const m = b.only_if?.method;
+  if (m && methodOf(beats, m.unit, methods) !== m.method) return false;
+  const q = b.only_if?.missed;
+  if (q) {
+    const answer = answers[q];
+    const right = beats.find((x) => x.feedback?.about === q)?.feedback?.correct_choice;
+    if (answer === undefined || answer === right) return false;
+  }
+  return true;
 }
 
 /** The next beat that plays after `i`, or -1 at the end. */
-export function nextBeat(beats: readonly BeatDef[], i: number, methods: Record<string, MethodId>): number {
-  for (let j = i + 1; j < beats.length; j++) if (plays(beats, j, methods)) return j;
+export function nextBeat(beats: readonly BeatDef[], i: number, methods: Record<string, MethodId>, answers: Record<string, string> = {}): number {
+  for (let j = i + 1; j < beats.length; j++) if (plays(beats, j, methods, answers)) return j;
   return -1;
 }
 
@@ -110,7 +125,7 @@ export function lessonReducer(beats: readonly BeatDef[], s: LessonState, e: Less
       const beat = beats[s.beatIndex]!;
       const choices = choicesOf(beat);
       if (choices) return { ...s, status: "awaiting", choices };
-      const next = nextBeat(beats, s.beatIndex, s.methods);
+      const next = nextBeat(beats, s.beatIndex, s.methods, s.answers);
       if (next < 0) return { ...s, status: "done", pause: null };
       return { ...s, beatIndex: next, answerFeedback: null, pause: null };
     }
@@ -120,7 +135,7 @@ export function lessonReducer(beats: readonly BeatDef[], s: LessonState, e: Less
       const beat = beats[s.beatIndex]!;
       const answers = { ...s.answers, [beat.id]: e.choice };
       const own = beat.feedback?.about === beat.id ? feedbackText(beat.feedback, e.choice) : null;
-      const next = nextBeat(beats, s.beatIndex, s.methods);
+      const next = nextBeat(beats, s.beatIndex, s.methods, answers);
       const last = next < 0;
       return {
         ...s,

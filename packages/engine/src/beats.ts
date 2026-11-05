@@ -71,8 +71,23 @@ export function methodPaths(beats: readonly Beat[]): { paths: Array<{ label: str
   });
   const defaultOf = (unit: string) => units.get(unit)!.methods[0];
   const keep = (b: Beat, swap?: { unit: string; method: string }) => !b.unit || b.method === (swap && b.unit === swap.unit ? swap.method : defaultOf(b.unit));
-  const paths = [{ label: null as string | null, beats: beats.filter((b) => keep(b)) }];
-  for (const [unit, u] of units) for (const method of u.methods.slice(1)) paths.push({ label: `unit ${unit} is taught by ${method}`, beats: beats.filter((b) => keep(b, { unit, method })) });
+  const choices: Array<{ label: string | null; swap?: { unit: string; method: string } }> = [{ label: null }];
+  for (const [unit, u] of units) for (const method of u.methods.slice(1)) choices.push({ label: `unit ${unit} is taught by ${method}`, swap: { unit, method } });
+  const paths: Array<{ label: string | null; beats: Beat[] }> = [];
+  for (const c of choices) {
+    const methodOf = (unit: string) => (c.swap && c.swap.unit === unit ? c.swap.method : defaultOf(unit));
+    // A beat for one method only (only_if.method) plays on that method's path.
+    const base = beats.filter((b) => keep(b, c.swap) && (!b.only_if?.method || (units.has(b.only_if.method.unit) && methodOf(b.only_if.method.unit) === b.only_if.method.method)));
+    // A second try (only_if.missed) is checked both ways: when the learner missed the question, and when not.
+    const tries = [...new Set(base.filter((b) => b.only_if?.missed).map((b) => b.only_if!.missed!))];
+    paths.push({ label: c.label, beats: base.filter((b) => !b.only_if?.missed) });
+    for (const q of tries) paths.push({ label: [c.label, `the learner missed ${q}`].filter(Boolean).join(", "), beats: base.filter((b) => !b.only_if?.missed || b.only_if.missed === q) });
+  }
+  for (const b of beats) {
+    if (b.only_if?.method && !units.get(b.only_if.method.unit)?.methods.includes(b.only_if.method.method)) errors.push(`beat ${b.id}: only_if names unit "${b.only_if.method.unit}" taught by ${b.only_if.method.method}, which the lesson does not have`);
+    const q = b.only_if?.missed;
+    if (q && !beats.some((x) => x.id === q && x.actions.some((a) => a.type === "show_choices"))) errors.push(`beat ${b.id}: only_if.missed names "${q}", which is not a question with choices`);
+  }
   return { paths, errors };
 }
 
