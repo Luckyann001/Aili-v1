@@ -1,0 +1,32 @@
+{
+  "modules": [
+    {
+      "id": "feedback-control",
+      "n": 1,
+      "title": "Feedback control and PID",
+      "lessons": [
+        { "n": 1, "title": "Open loop versus closed loop", "concepts": ["ctl.open-vs-closed-loop"] },
+        { "n": 2, "title": "P and steady-state error", "lesson": "drone-pid", "concepts": ["ctl.proportional", "ctl.steady-state-error"] },
+        { "n": 3, "title": "D and damping", "lesson": "drone-pid", "concepts": ["ctl.derivative"] },
+        { "n": 4, "title": "I and integral windup", "lesson": "drone-pid", "concepts": ["ctl.integral"] },
+        { "n": 5, "title": "Tuning methods" },
+        { "n": 6, "title": "Sensor noise and filtering" },
+        { "n": 7, "title": "Loops inside loops" },
+        { "n": 8, "title": "From simulation to code" },
+        { "n": 9, "title": "Project: tune your drone" }
+      ]
+    },
+    {
+      "id": "torque-actuators",
+      "n": 2,
+      "title": "Torque, motors and actuators",
+      "lessons": [{ "n": 1, "title": "Why reach makes holding harder", "lesson": "beginner-lever", "concepts": ["mech.torque.static", "mech.moment-arm"] }]
+    },
+    {
+      "id": "robot-learning",
+      "n": 3,
+      "title": "How robots learn",
+      "lessons": [{ "n": 1, "title": "Hand-designed versus learned control" }]
+    }
+  ]
+}

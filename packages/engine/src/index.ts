@@ -27,3 +27,4 @@ export * from "./providers/speech";
 export * from "./voiceBakeoff";
 export * from "./methods";
 export * from "./commands";
+export * from "./platform";

@@ -1,0 +1,37 @@
+{
+  "lesson": "drone-pid",
+  "questions": [
+    {
+      "id": "p-settles",
+      "concept": "ctl.steady-state-error",
+      "text": "A drone with only P holds itself up against gravity. Where does it settle?",
+      "choices": [{ "id": "below", "label": "A little below its target" }, { "id": "on", "label": "Exactly on its target" }, { "id": "above", "label": "A little above its target" }, { "id": "not-sure", "label": "Not sure" }],
+      "correct": "below",
+      "explain": "P only pushes when there's a gap, so it settles where the gap is just big enough to hold the weight."
+    },
+    {
+      "id": "d-pushes",
+      "concept": "ctl.derivative",
+      "text": "What does D push against?",
+      "choices": [{ "id": "speed", "label": "How fast the drone is moving" }, { "id": "gap", "label": "The gap to the target" }, { "id": "total", "label": "The gap added up over time" }, { "id": "not-sure", "label": "Not sure" }],
+      "correct": "speed",
+      "explain": "D pushes against the drone's speed, which damps the bounce; at rest it adds nothing."
+    },
+    {
+      "id": "i-wind",
+      "concept": "ctl.integral",
+      "text": "A steady wind pushes the drone down. Which term can bring it back to exactly its target?",
+      "choices": [{ "id": "p", "label": "P" }, { "id": "i", "label": "I" }, { "id": "d", "label": "D" }, { "id": "not-sure", "label": "Not sure" }],
+      "correct": "i",
+      "explain": "I keeps adding while the drone stays low, until it holds the weight and the wind together with no gap left."
+    },
+    {
+      "id": "bigger-p",
+      "concept": "ctl.proportional",
+      "text": "You make P much bigger. What happens?",
+      "choices": [{ "id": "trade", "label": "The gap shrinks, but it bounces more" }, { "id": "both-better", "label": "The gap and the bounce both shrink" }, { "id": "worse", "label": "The gap grows" }, { "id": "not-sure", "label": "Not sure" }],
+      "correct": "trade",
+      "explain": "More P means harder pushes: a smaller gap, but the drone shoots further past the line."
+    }
+  ]
+}
