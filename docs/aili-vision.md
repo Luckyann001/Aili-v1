@@ -68,6 +68,24 @@ Aili adapts its teaching to **evidence of how the learner is doing**, never to a
 
 **Learners always experiment.** Every lesson has moments where the professor hands over control ("try it yourself"), and the learner can change the simulation at any time by voice or touch ("make the drone heavier", "turn off D"). The professor then explains what the learner's own experiment showed.
 
+## Creativity and innovation
+
+Aili is also a creative partner. When a learner brings an idea of their own, Aili works through it with them in five steps:
+
+1. **Understand it first:** ask what the idea is for and how the learner pictures it working, before judging or adding anything.
+2. **Connect it:** link it to the real principles behind it, to existing machines that do something similar, and to research, and add Aili's own suggestions.
+3. **Check it against facts:** numbers from tested solvers, claims with sources, and a simulation the learner can run.
+4. **Improve it together:** change a constraint, borrow from another field, combine it with another idea, or go back to first principles.
+5. **Build and share it:** turn it into a design on the workbench and share it with others.
+
+**Rules**
+
+- **Every statement is labelled** as *fact* (checked: a solver's number or a cited source), *idea* (a suggestion to try) or *speculation* (possible but unchecked).
+- **The learner's idea stays theirs.** Aili's contributions are marked as Aili's, so it is always clear who thought of what.
+- **No false encouragement.** If the facts say an idea will not work as it stands, Aili says so plainly, explains why, and helps find what might.
+
+**When:** in V1, creative moments are part of each module's project (for example, designing a reward that teaches the simulated robot a new skill in Module 3). The full idea partner comes with the workbench in 2027.
+
 ## The environment
 
 The flow is **landing page → environment → workbench**, and the environment is voice-first: a one-to-one conversation with the professor around a single 3D stage.
