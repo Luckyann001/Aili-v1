@@ -11,6 +11,19 @@ import type { BeatDef } from "./runner";
 export const EVIDENCE_KEY = "aili.learner.evidence";
 export const DECISIONS_KEY = "aili.learner.methods";
 
+/**
+ * Where new records also go (V1 part 5): the database when a learner is signed in (learnerSync.ts sets
+ * it); nowhere otherwise. Local storage stays the lesson's quick working copy either way.
+ */
+export interface LearnerSink {
+  session(id: string, started: string): void;
+  evidence(a: Attempt): void;
+  decision(d: Decision): void;
+  outcome(d: Decision): void;
+}
+let sink: LearnerSink | null = null;
+export const setLearnerSink = (s: LearnerSink | null) => void (sink = s);
+
 export interface Decision {
   at: string;
   lesson: string;
@@ -40,6 +53,15 @@ export function loadEvidence(): LearnerEvidence {
 }
 const saveEvidence = (e: LearnerEvidence) => writeLocal(EVIDENCE_KEY, JSON.stringify(e));
 export const loadDecisions = (): Decision[] => read<Decision[]>(DECISIONS_KEY, []);
+/** Whose records the device's copy is: absent for a signed-out device's own, else the account's ID. */
+export const ACCOUNT_KEY = "aili.learner.account";
+export const localCopyOwner = () => readLocal(ACCOUNT_KEY);
+/** Replaces the device's copy (with an account's records, or with nothing). */
+export function replaceLocalLearnerData(evidence: LearnerEvidence | null, decisions: Decision[] | null, owner: string | null) {
+  writeLocal(EVIDENCE_KEY, evidence ? JSON.stringify(evidence) : null);
+  writeLocal(DECISIONS_KEY, decisions ? JSON.stringify(decisions) : null);
+  writeLocal(ACCOUNT_KEY, owner);
+}
 const saveDecisions = (d: Decision[]) => writeLocal(DECISIONS_KEY, JSON.stringify(d));
 
 /** This visit: one learning session (for "separate sessions" and "returning after days"). */
@@ -48,7 +70,9 @@ export const visit = () => SESSION;
 
 export function startVisit(now = new Date().toISOString()) {
   const e = loadEvidence();
-  if (!e.sessions.some((s) => s.id === SESSION)) saveEvidence({ ...e, sessions: [...e.sessions, { id: SESSION, started: now }] });
+  if (e.sessions.some((s) => s.id === SESSION)) return;
+  saveEvidence({ ...e, sessions: [...e.sessions, { id: SESSION, started: now }] });
+  sink?.session(SESSION, now);
 }
 
 /** The methods a unit offers (its first beat's method is its default). */
@@ -70,6 +94,7 @@ export function decide(lesson: string, beats: readonly BeatDef[], unit: string, 
   const offered = unitMethods(beats, unit);
   const d: Decision = { at: now, lesson, unit, concept, method: c.method, rule: c.rule, why: c.why, played: offered.includes(c.method) ? c.method : offered[0]!, outcome: null };
   saveDecisions([...loadDecisions(), d]);
+  sink?.decision(d);
   return d;
 }
 
@@ -81,11 +106,13 @@ export function recordAnswer(lesson: string, beats: readonly BeatDef[], beat: Be
   const attempt: Attempt = { source: "observed", at: now, concept, kind: beat.kind === "probe" ? "prediction" : "check", correct, ms_to_answer: Math.max(0, Math.round(msToAnswer)), hints: 0, session: SESSION, ...(beat.method ? { method: beat.method } : {}) };
   const e = loadEvidence();
   saveEvidence({ ...e, observed: [...e.observed, attempt] });
+  sink?.evidence(attempt);
   if (!beat.unit) return;
   const all = loadDecisions();
   const i = all.findLastIndex((d) => d.lesson === lesson && d.unit === beat.unit);
   if (i >= 0) {
     all[i] = { ...all[i]!, outcome: correct === null ? "unsure" : correct ? "correct" : "incorrect" };
     saveDecisions(all);
+    sink?.outcome(all[i]!);
   }
 }

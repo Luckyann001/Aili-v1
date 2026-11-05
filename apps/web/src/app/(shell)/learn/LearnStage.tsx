@@ -11,6 +11,8 @@ import { useScene } from "@/scene/sceneStore";
 import { readCommand, type CommandScene } from "@aili/engine";
 import { applyLearnerSetting, settingsOf } from "@/scene/handover";
 import { MANIFESTS } from "@/scene/manifests";
+import { browserClient } from "@/platform/supabase";
+import { startLearnerSync } from "@/platform/learnerSync";
 import { useLearnUi, type SideView } from "@/state/learnUi";
 import { saveConsent, setMuted, useMuted } from "@/voice/consent";
 import { isBusy } from "@/voice/machine";
@@ -140,6 +142,11 @@ export function LearnStage() {
     setConsentMode(mode);
   }, []);
   const voice = useVoiceController({ onTranscript, onUnsupported: focusInput, askConsent });
+  // Signed in (V1 part 5): this device's records move into the account once, and new ones go there.
+  useEffect(() => {
+    const db = browserClient();
+    if (db) void startLearnerSync(db);
+  }, []);
   // Learner commands (V1 part 4): "turn off D", "set Kp to 30", "make it heavier", typed or spoken into
   // the box, are read against the scene's learner controls first. Aili says what she heard, then applies
   // it (or says plainly why not); anything else goes on to the lesson or the professor as before.
