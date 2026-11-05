@@ -41,3 +41,6 @@ voice-samples/
 
 # synthesized prepared lines (V1 part 2: each prepared line is synthesized once)
 .speech-cache/
+
+# end-to-end run logs (scripts/run-all-suites.sh)
+test-logs/
