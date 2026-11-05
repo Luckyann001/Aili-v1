@@ -63,11 +63,13 @@ Ask before each one: CLAUDE.md requires your approval before any account or paid
 - **Variables:** `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY` (public, safe in the browser), `SUPABASE_SERVICE_ROLE_KEY` (server only; never prefixed `NEXT_PUBLIC_`). Names are already in `apps/web/.env.example`.
 - **Spending limit:** start on the free plan. On a paid plan, keep the spend cap on in the organization's billing settings.
 - **Before use:** the data-protection questions (`docs/data-protection-questions.md`) and the data region; no migration without your approval.
+- **Built locally first (Nov 5 2026):** the schema and row-level security are migration files in `supabase/migrations/`, tested against Supabase's local stack (Docker, on this laptop; no account). For the cloud project you will need: the project's URL and anon key (the two public variables), the service-role key (server only), a region chosen from the data-protection answers, email sign-in with confirmations on, and a minimum password length of 10 (as in `supabase/config.toml`). Applying the migrations to it (`supabase db push`) needs your approval, as does creating the invite codes there.
 
 ### Vercel (hosting)
 - **Variables:** none of its own in `.env.local`; every server variable above is set again in the project's environment settings (the server-only ones never with `NEXT_PUBLIC_`).
 - **Plan note:** Vercel's free (Hobby) plan is meant for non-commercial use. Check whether a beta for a future paid product needs the Pro plan before you rely on Hobby.
 - **Spending limit:** on Pro, use the spend management settings to set a cap.
+- **Beta password:** `AILI_BETA_PASSWORD_SHA256`, server only: the SHA-256 of the beta password (not the password). With it set, every page asks for the password first (`/beta`); without it (development, test builds) the site is open. To make it: `printf '%s' 'the password' | sha256sum`, then paste only the hex part into the host's settings.
 
 ## What happens when a key is added
 

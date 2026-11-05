@@ -101,3 +101,36 @@
   display: block;
   color: var(--aili-text-muted);
 }
+
+/* The beta password page (V1 part 5). */
+.betaForm {
+  display: grid;
+  gap: var(--aili-space-2);
+  max-width: 24rem;
+}
+
+.betaForm input {
+  min-height: 44px;
+  padding: 0 var(--aili-space-3);
+  border: 1px solid var(--aili-border-strong);
+  border-radius: var(--aili-radius-sm);
+  background: var(--aili-surface);
+  color: var(--aili-text);
+  font: inherit;
+}
+
+.betaForm [role="alert"] {
+  margin: 0;
+  color: var(--aili-text);
+}
+
+.betaButton {
+  justify-self: start;
+  min-height: 44px;
+  padding: 0 var(--aili-space-4);
+  border: 0;
+  border-radius: 999px;
+  background: var(--aili-action-bg);
+  color: var(--aili-action-text);
+  font: 600 1rem var(--aili-font-ui);
+}
