@@ -42,3 +42,4 @@ next-env.d.ts
 /.next-nodrafts/
 /.next-e2e/
 /.next-demo/
+/.next-accounts/

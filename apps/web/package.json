@@ -21,7 +21,8 @@
     "dev:demo": "AILI_LIVE=1 AILI_CONTENT_MODE=founder-demo next dev -H 127.0.0.1",
     "dev:record": "AILI_RECORDING=1 NEXT_PUBLIC_AILI_DEMO_TOOLS=0 next dev -H 127.0.0.1",
     "predev:demo": "node scripts/copy-assets.mjs",
-    "test:e2e:demo": "playwright test -c playwright.demo.config.ts"
+    "test:e2e:demo": "playwright test -c playwright.demo.config.ts",
+    "test:e2e:accounts": "playwright test -c playwright.accounts.config.ts"
   },
   "dependencies": {
     "@aili/engine": "^0.0.0",
