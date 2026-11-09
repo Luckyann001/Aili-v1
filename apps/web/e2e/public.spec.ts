@@ -98,6 +98,17 @@ test.describe("login placeholder", () => {
   });
 });
 
+test.describe("accounts off (no Supabase settings in this build)", () => {
+  test("/join and /dashboard say plainly accounts open with the beta, with no form", async ({ page }) => {
+    await page.goto("/join");
+    await expect(page.getByText("Joining opens with the beta.")).toBeVisible();
+    await expect(page.locator("form")).toHaveCount(0);
+    await page.goto("/dashboard");
+    await expect(page.getByText("Accounts open with the beta. For now, you can try the demo lesson without one.")).toBeVisible();
+    await expect(page.getByRole("button", { name: "Sign out" })).toHaveCount(0);
+  });
+});
+
 test.describe("public pages", () => {
   for (const path of ["/", "/login"]) {
     test(`${path}: no form fields, no waitlist form, 44 px targets`, async ({ page }) => {
