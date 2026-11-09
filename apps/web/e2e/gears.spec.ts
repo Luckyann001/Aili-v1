@@ -127,8 +127,9 @@ test.describe("micro servo parts block and gears (slice 4), recorded live path",
     await page.keyboard.press("Enter"); // the same button, now "Stop gears"
     await expect(host(page)).toHaveAttribute("data-gears", "still");
     await expect(note(page)).toContainText("You stopped the gears");
-    await page.waitForTimeout(300);
-    expect(await moving(page)).toBe(false);
+    // Still once the last frame is drawn (a fixed wait could catch that frame on a busy run). Turning
+    // gears never pass this: two pictures 170 ms apart always differ while they turn (see moving()).
+    await expect.poll(() => moving(page), { timeout: 15_000 }).toBe(false);
     await button(page, "Turn gears").click();
     await expect(host(page)).toHaveAttribute("data-gears", "turning");
     await button(page, "Assemble").click();
@@ -143,8 +144,10 @@ test.describe("micro servo parts block and gears (slice 4), recorded live path",
     await button(page, "Turn gears").click();
     await expect(host(page)).toHaveAttribute("data-gears", "turning");
     await expect(page.getByTestId("gears-label")).toContainText("Gear ratio 46.1 : 1 (example tooth counts, not measured; ideal gears; friction and efficiency not modelled)");
-    await page.waitForTimeout(300);
-    expect(await moving(page)).toBe(false);
+    // The direction arrows take one more frame to draw; once it is drawn the canvas must stay still
+    // (a fixed 300 ms wait caught that frame on a busy desktop run, 9 Nov 2026). Turning gears never
+    // pass this check: two pictures 170 ms apart always differ while they turn (see moving()).
+    await expect.poll(() => moving(page), { timeout: 15_000 }).toBe(false);
   });
 
   test("the professor points at the gear train, then turns the gears in their own segment; an interrupt stops them", async ({ page }) => {
