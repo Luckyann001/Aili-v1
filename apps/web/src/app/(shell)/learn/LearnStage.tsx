@@ -13,6 +13,10 @@ import { applyLearnerSetting, settingsOf } from "@/scene/handover";
 import { MANIFESTS } from "@/scene/manifests";
 import { browserClient } from "@/platform/supabase";
 import { startLearnerSync } from "@/platform/learnerSync";
+import { useAccount } from "@/platform/account";
+import { markLesson, quizAttempts, saveQuiz, type QuizAttempt } from "@/platform/progress";
+import { QUIZZES } from "@/lesson/quizzes";
+import { QuizPanel } from "./QuizPanel";
 import { useLearnUi, type SideView } from "@/state/learnUi";
 import { saveConsent, setMuted, useMuted } from "@/voice/consent";
 import { isBusy } from "@/voice/machine";
@@ -201,7 +205,11 @@ export function LearnStage() {
   const busy = isBusy(useVoice((s) => s.status));
 
   // Loads (and validates) the lesson on first use, then starts or continues it.
-  const runLesson = useCallback(async (how: "start" | "resume") => {
+  // The quizzes before and after a lesson (V1 part 5), for a signed-in learner on a lesson that has one.
+  const account = useAccount();
+  const signedIn = typeof account === "object";
+  const [quiz, setQuiz] = useState<{ phase: "before" | "after"; before?: QuizAttempt } | null>(null);
+  const startLesson = useCallback(async (how: "start" | "resume") => {
     const l = useLesson.getState();
     if (!l.beats) {
       const { loadLesson } = await import("@/lesson/loadLesson");
@@ -221,7 +229,28 @@ export function LearnStage() {
     // The drone lesson's explanations always show as text too: starting it turns Captions on (Lucky, 24 Oct 2026).
     if (how === "start" && lessonId === "drone-pid" && !useLearnUi.getState().captionsOn) useLearnUi.getState().toggleCaptions();
     useLesson.getState().dispatch({ type: how });
+    if (how === "start") void markLesson(lessonId, "started");
   }, [lessonId]);
+  const runLesson = useCallback(
+    async (how: "start" | "resume") => {
+      // Signed in, a lesson with a quiz, not answered yet: the quiz first (it shows what the lesson changes).
+      if (how === "start" && signedIn && QUIZZES[lessonId]) {
+        const done = await quizAttempts(lessonId);
+        if (done && !done.before) return setQuiz({ phase: "before" });
+      }
+      await startLesson(how);
+    },
+    [lessonId, signedIn, startLesson],
+  );
+  // The lesson finished: marked so, and, signed in, the same quiz again (once).
+  useEffect(() => {
+    if (lessonStatus !== "done") return;
+    void markLesson(lessonId, "finished");
+    if (!signedIn || !QUIZZES[lessonId]) return;
+    void quizAttempts(lessonId).then((done) => {
+      if (done && !done.after) setQuiz({ phase: "after", before: done.before });
+    });
+  }, [lessonStatus, lessonId, signedIn]);
 
   // One open question at a time: the lesson's choices while it waits; otherwise Aili's quick
   // replies; otherwise an offer to start or continue the lesson (never in live mode; until the server
@@ -325,6 +354,22 @@ export function LearnStage() {
               </div>
               <CruiseOverlay />
               <ExplanationSpace />
+              {quiz && QUIZZES[lessonId] && (
+                <QuizPanel
+                  quiz={QUIZZES[lessonId]!}
+                  phase={quiz.phase}
+                  before={quiz.before}
+                  onDone={(a) => {
+                    void saveQuiz(lessonId, a);
+                    setQuiz(null);
+                    if (quiz.phase === "before") void startLesson("start");
+                  }}
+                  onSkip={() => {
+                    setQuiz(null);
+                    if (quiz.phase === "before") void startLesson("start");
+                  }}
+                />
+              )}
             </>
           )}
         </div>

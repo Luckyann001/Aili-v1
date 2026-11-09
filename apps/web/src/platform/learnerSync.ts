@@ -1,6 +1,7 @@
 import type { Attempt } from "@aili/schemas";
 import { LearnerEvidence } from "@aili/schemas";
 import { loadDecisions, loadEvidence, localCopyOwner, replaceLocalLearnerData, setLearnerSink, type Decision, type LearnerSink } from "@/lesson/methodLog";
+import { scheduleReview } from "./progress";
 import { browserClient } from "./supabase";
 
 // Learner evidence and the method selector's decision log in the learner's account (V1 part 5).
@@ -15,14 +16,18 @@ const decisionRow = (d: Decision) => ({ at: d.at, lesson: d.lesson, unit: d.unit
 
 /** The database writes for a signed-in learner; failures keep the device's copy and say so in the console. */
 export function databaseSink(db: Db): LearnerSink {
-  const ids = new Map<string, Promise<number | null>>();
+  const ids = new Map<string, PromiseLike<number | null>>();
   const key = (d: Decision) => `${d.lesson}|${d.unit}|${d.at}`;
   const warn = (what: string) => (r: { error: unknown }) => {
     if (r.error) console.warn(`[account] could not save ${what}; this device keeps it`);
   };
   return {
     session: (id, started) => void db.from("learning_sessions").insert({ id, started_at: started }).then(warn("the visit")),
-    evidence: (a) => void db.from("learner_evidence").insert(evidenceRow(a)).then(warn("an answer")),
+    evidence: (a) => {
+      void db.from("learner_evidence").insert(evidenceRow(a)).then(warn("an answer"));
+      // Spaced review: the concept comes back tomorrow after a miss, later after a right answer.
+      void scheduleReview(a.concept, a.correct === true);
+    },
     decision: (d) => {
       const p = db.from("method_decisions").insert(decisionRow(d)).select("id").single().then((r: { data: { id: number } | null; error: unknown }) => (r.error || !r.data ? (warn("a method decision")(r), null) : r.data.id));
       ids.set(key(d), p);
